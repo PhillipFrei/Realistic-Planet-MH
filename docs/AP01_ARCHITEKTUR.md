@@ -121,4 +121,4 @@ Laufzeittests:
 4. **Kompatibilitäts-Referenzen:** Borders of the Rim und Geological Landforms als tatsächliche aktuelle Versionen verfügbar machen/prüfen.
 5. **Lizenz:** clean-room ohne RP2-Code bevorzugt; falls trotzdem RP2-Implementierung kopiert wird, CC BY-NC-SA 4.0 mit Attribution und ShareAlike einhalten; endgültige Projektlizenz vor AP 02 entscheiden.
 
-**AP 01 ist dokumentiert. Die 1.7-Hauptassembly ist inzwischen nachgewiesen; Harmony-Referenz und API-Signaturprüfung sind noch offen. Ein funktionsfähiger Build ist nicht nachgewiesen.**
+**AP 01 ist dokumentiert. Sowohl die RimWorld-1.7-Hauptassembly als auch sämtliche offiziellen Harmony-1.7-Assemblies wurden geprüft und nachgewiesen. Offene Aufgabe bleibt die genaue Prüfung der 1.7-API-Signaturen und anschließend ein Build-/Runtime-Test. Ein funktionsfähiger Build ist noch nicht nachgewiesen.**
