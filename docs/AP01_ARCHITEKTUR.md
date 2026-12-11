@@ -115,10 +115,10 @@ Laufzeittests:
 
 ## 7. Offene Architektur-Blocker
 
-1. **RimWorld-1.7-Assemblies:** aktuell nicht eindeutig nachgewiesen; siehe `AP01_REFERENZEN.md`.
+1. **RimWorld-1.7-Hauptassembly:** inzwischen nachgewiesen (`Assembly-CSharp.dll`, eingebettete Version `1.7.9833.26819`); `UnityStubs.dll` trägt den gleichen Build-Fingerprint. Vollständige Referenzkettenprüfung im Build bleibt offen; siehe `AP01_REFERENZEN.md`.
 2. **1.7 API-Signaturen:** `WorldGrid.RegisterPlanetLayer`, `WorldGenStep_Terrain`, WorldCreation-/Faction-Patches und geänderte Felder müssen konkret geprüft werden.
 3. **1.7-UI für Abdeckung und Größe:** minimalsten passenden Hook wählen, bevor Code geschrieben wird.
 4. **Kompatibilitäts-Referenzen:** Borders of the Rim und Geological Landforms als tatsächliche aktuelle Versionen verfügbar machen/prüfen.
 5. **Lizenz:** clean-room ohne RP2-Code bevorzugt; falls trotzdem RP2-Implementierung kopiert wird, CC BY-NC-SA 4.0 mit Attribution und ShareAlike einhalten; endgültige Projektlizenz vor AP 02 entscheiden.
 
-**AP 01 ist dokumentiert, aber wegen der nicht verifizierten 1.7-Referenzen noch nicht vollständig abgenommen.**
+**AP 01 ist dokumentiert. Die 1.7-Hauptassembly ist inzwischen nachgewiesen; Harmony-Referenz und API-Signaturprüfung sind noch offen. Ein funktionsfähiger Build ist nicht nachgewiesen.**
