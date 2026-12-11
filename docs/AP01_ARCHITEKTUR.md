@@ -1,6 +1,6 @@
 # AP 01 – Architektur von Realistic Planet MH
 
-**Status:** Architekturentwurf (Quellenprüfung abgeschlossen, 1.7-API und Runtime-Tests offen)  
+**Status:** API-Prüfung abgeschlossen; siehe AP01_API_VERIFIED.md und AP01_ENTSCHEIDUNGEN.md. Historischer Entwurf unten; Runtime-Tests weiterhin offen.  
 **Zielspiel:** RimWorld 1.7  
 **Mod-Ordner:** `RealisticPlanetMH` (bei allen Releases unverändert)  
 **Paket-ID (geplant):** `mh.realisticplanetmh` (neue Identität, nicht `Koth.RealisticPlanets2`)
