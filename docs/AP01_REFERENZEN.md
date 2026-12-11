@@ -1,5 +1,7 @@
 # AP 01 – Referenzinventar und tatsächlicher Prüfstatus
 
+**Aktueller Abschluss:** Die hier historisch noch offene API-Prüfung wurde inzwischen bestanden; siehe [API-Bericht](AP01_API_VERIFIED.md) und [Abschlussentscheidungen](AP01_ENTSCHEIDUNGEN.md). Die folgenden Befunde dokumentieren den vorherigen Inventarstand. Laufzeittests bleiben offen.
+
 **Prüfstand: 11.12.2026 (aktualisiert nach Übermittlung der Harmony-1.7-Dateien).** Alle unten als vorhanden markierten Dateien wurden **ausschließlich gelesen**, nicht in den Quellverzeichnissen verändert. Der Zugriff auf freigegebene Ordner auf dem Mac ist **nicht** nachgewiesen; die folgenden Befunde stammen aus hochgeladenen Dateien und aus öffentlichen GitHub-Quellen.
 
 ## A. Geprüfte hochgeladene Referenzen

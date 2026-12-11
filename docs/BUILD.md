@@ -1,0 +1,20 @@
+# Reproduzierbarer privater Build
+
+Voraussetzungen: .NET SDK 10, Python 3, rechtmäßig bereitgestellte RimWorld-1.7-DLLs und Harmony 1.7. Der API-Bericht enthält die geprüften SHA-256-Werte. Die Game-Referenzen bleiben **außerhalb** des Repositorys. `GameRefs` ist ein absoluter Pfad mit Assembly-CSharp.dll, UnityStubs.dll, Waylith.dll und 0Harmony.dll; der API-Test liest zusätzlich die beiden HarmonyMod-Dateien.
+
+```sh
+dotnet run --project tests/ApiContracts -- /absolute/private-refs
+dotnet build Source -c Release -p:GameRefs=/absolute/private-refs
+dotnet run --project tests/Rules -c Release
+dotnet run --project tests/PatchContracts -c Release -p:GameRefs=/absolute/private-refs
+# Optional: vollständige Harmony-Registrierung mit zusätzlichen lokalen Spielabhängigkeiten:
+dotnet run --project tests/PatchContracts -c Release -p:GameRefs=/absolute/private-refs -- /absolute/game-runtime-directory
+python3 scripts/check_policy.py
+python3 scripts/package.py
+```
+
+Die Registrierung prüft das Anbringen und Entfernen der Patches in einem separaten Testprozess. Sie startet kein Spiel und erzeugt keine Welt. Alle Ausgaben liegen im Checkout oder unter artifacts; kein Skript installiert den Mod automatisch.
+
+Öffentliche GitHub Actions prüfen Quellinventar, Paket-ID, Binärausschluss und eigenständige Regeln. Sie bauen **nicht** gegen private Spiel-DLLs und sind kein Nachweis eines vollständigen Mod-Builds. Dieser erfolgt lokal nach obigen Befehlen. Keine proprietären DLLs als GitHub-Artefakt hochladen.
+
+Die ZIP enthält ausschließlich die eigene Mod-DLL und die ausdrücklich erlaubten Begleitdateien. Ein Manifest prüft die Inhalte; daneben liegt eine SHA-256-Datei. Der Release-Kandidat ist experimentell, bis die dokumentierte Ingame-Testmatrix bestanden ist.

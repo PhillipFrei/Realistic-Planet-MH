@@ -80,3 +80,19 @@ public static class CoverageNoticePatch
 {
     public static void Postfix(ref string __result) => __result += $" — MH: 100%, grid {PlanetMod.Settings.Grid}";
 }
+
+[HarmonyPatch(typeof(Page_CreateWorldParams), nameof(Page_CreateWorldParams.DoWindowContents))]
+public static class CoverageOptionsPatch
+{
+    private static readonly float[] FullCoverage = [1f];
+    public static IEnumerable<CodeInstruction> Transpiler(IEnumerable<CodeInstruction> instructions)
+    {
+        var codes = instructions.Select(c => new CodeInstruction(c)).ToList();
+        var normal = AccessTools.Field(typeof(Page_CreateWorldParams), "PlanetCoverages");
+        var dev = AccessTools.Field(typeof(Page_CreateWorldParams), "PlanetCoveragesDev");
+        var matches = codes.Where(c => c.LoadsField(normal) || c.LoadsField(dev)).ToArray();
+        if (matches.Length != 2) throw new InvalidOperationException("MH: coverage menu API changed.");
+        foreach (var code in matches) code.operand = AccessTools.Field(typeof(CoverageOptionsPatch), nameof(FullCoverage));
+        return codes;
+    }
+}

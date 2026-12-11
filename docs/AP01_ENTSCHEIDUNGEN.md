@@ -6,7 +6,7 @@ Prüfdatum 11.12.2026. Die automatisierte Prüfung in `tests/ApiContracts` best�
 - Eigenständig geschriebener Code, MIT-Lizenz. Kein RP2-Quellcode wird übernommen.
 - `mh.realisticplanetmh` ist die feste Paket-ID, `RealisticPlanetMH` der feste Installationsordner.
 - Nur frische Welten: GenerateWorld eröffnet einen temporären, threadlokalen Kontext; Finalizer entfernt ihn auch bei Fehlern. Die Oberflächenregistrierung ändert Methodenargumente statt Defs.
-- Die Root-Oberfläche wird über die tatsächliche SurfaceLayer-Instanz des Szenarios identifiziert. Andere Ebenen bleiben unverändert.
+- Die Root-Oberfläche wird über den Root-Oberflächen-Aufruf des Szenarios (Def, View-Overrides und noch nicht registrierte Oberfläche) identifiziert. Andere Ebenen bleiben unverändert.
 - PlanetLayer.ExposeData speichert die Gittergröße bereits. Laden darf keine aktuellen Mod-Einstellungen auf das gespeicherte Gitter anwenden.
 - Ein eng geprüfter IL-Eingriff passt ausschließlich den bereits gezogenen Siedlungsdichtewert an. Keine Def-Mutation und kein zusätzlicher Zufallsaufruf. Vanilla platziert weiterhin alle Siedlungen.
 - Siedlungsziel: Vanilla-Vollplanet-Soll, begrenzt auf 2 % grundsätzlich bebaubare Felder. Dies ist ein konservativer Entwurfswert, keine durch Spieltests optimierte Balance. Pflichtsiedlungen der Fraktionen bleiben Vanilla. Bei aktivem Borders of the Rim unterbleibt die MH-Skalierung vollständig.
