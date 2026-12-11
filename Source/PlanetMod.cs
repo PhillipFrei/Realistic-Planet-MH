@@ -30,11 +30,17 @@ public sealed class PlanetMod : Mod
             Log.Error("[Realistic Planet MH] Requires RimWorld 1.7; patches disabled.");
             return;
         }
+        if (Compatibility.ConflictingGenerator)
+        {
+            Log.Error("[Realistic Planet MH] Realistic Planets 2 is active; MH patches disabled. Disable the competing generator before creating an MH world.");
+            return;
+        }
         var harmony = new Harmony(Id);
         try
         {
             harmony.PatchAll(typeof(PlanetMod).Assembly);
             Enabled = true;
+            if (Compatibility.BordersActive) Log.Message("[Realistic Planet MH] Borders of the Rim detected: MH settlement scaling disabled; 1.7 integration testing pending.");
             Log.Message($"[Realistic Planet MH] 0.1.0 initialized against {version}. Runtime acceptance pending.");
         }
         catch (Exception e)
