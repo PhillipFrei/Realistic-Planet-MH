@@ -1,0 +1,65 @@
+using System.Reflection.Emit;
+using HarmonyLib;
+using RimWorld;
+using RimWorld.Planet;
+using RealisticPlanetMH;
+using Verse;
+
+// Optional private game runtime directory supplies transitive dependencies for registration.
+if(args.Length>0) System.Runtime.Loader.AssemblyLoadContext.Default.Resolving += (context,name) => {
+ var file=Path.Combine(Path.GetFullPath(args[0]),name.Name+".dll");
+ return File.Exists(file) ? context.LoadFromAssemblyPath(file) : null;
+};
+int count=0;
+void Check(bool ok,string name) { if(!ok) throw new Exception(name); count++; }
+var method=AccessTools.Method(typeof(FactionGenerator),nameof(FactionGenerator.GenerateFactionsIntoWorldLayer));
+var original=PatchProcessor.GetOriginalInstructions(method);
+var transformed=SettlementPatch.Transpiler(original).ToList();
+Check(transformed.Count==original.Count+2,"one IL injection");
+var helper=AccessTools.Method(typeof(SettlementPatch),nameof(SettlementPatch.AdjustDensity));
+Check(transformed.Count(x=>x.Calls(helper))==1,"one density adjustment");
+foreach(var originalCode in original) Check(transformed.Contains(originalCode),"original instructions retained");
+bool failed=false;
+try { SettlementPatch.Transpiler([]).ToList(); } catch(InvalidOperationException) { failed=true; }
+Check(failed,"changed API rejected");
+var getter=AccessTools.PropertyGetter(typeof(FloatRange),nameof(FloatRange.RandomInRange));
+failed=false;
+try { SettlementPatch.Transpiler([new(OpCodes.Call,getter),new(OpCodes.Call,getter)]).ToList(); } catch(InvalidOperationException) { failed=true; }
+Check(failed,"ambiguous API rejected");
+int subdivisions=10; float angle=72;
+GridPatch.Prefix(ref subdivisions,ref angle);
+Check(subdivisions==10 && angle==72,"save/load outside scope unchanged");
+foreach(int grid in new[]{6,7,8}) {
+ using var context=new GenerationContext(grid,true);
+ GridPatch.Prefix(ref subdivisions,ref angle);
+ Check(subdivisions==10,"non-root untouched");
+ context.RootRegistration=true;
+ GridPatch.Prefix(ref subdivisions,ref angle);
+ Check(subdivisions==grid && angle==180 && context.Applied,"root resized");
+ subdivisions=10; angle=72;
+ GridPatch.Prefix(ref subdivisions,ref angle);
+ Check(subdivisions==10 && angle==72,"second layer untouched");
+}
+var menu=PatchProcessor.GetOriginalInstructions(AccessTools.Method(typeof(Page_CreateWorldParams),nameof(Page_CreateWorldParams.DoWindowContents)));
+var menuPatched=CoverageOptionsPatch.Transpiler(menu).ToArray();
+Check(menuPatched.Length==menu.Count,"coverage menu control flow unchanged");
+Check(menuPatched.Count(c=>c.LoadsField(AccessTools.Field(typeof(CoverageOptionsPatch),"FullCoverage")))==2,"both menu modes only full coverage");
+Check(menu.Count(c=>c.LoadsField(AccessTools.Field(typeof(Page_CreateWorldParams),"PlanetCoverages")))==1,"input IL unmodified");
+failed=false;
+try { CoverageOptionsPatch.Transpiler([]).ToList(); } catch(InvalidOperationException) { failed=true; }
+Check(failed,"changed menu rejected");
+var state=new GenerationContext(7,true);
+var error=new Exception("injected failure");
+Check(GenerateWorldPatch.Finalizer(error,state)==error,"original exception retained");
+Check(GenerationContext.Current==null,"actual finalizer clears context");
+Check(GridPatch.TargetMethod()!=null && RootRegistrationPatch.TargetMethod()!=null,"exact overload targets resolve");
+if(args.Length>0) {
+var harmony=new Harmony("mh.realisticplanetmh.contracttests");
+try {
+ harmony.PatchAll(typeof(PlanetMod).Assembly);
+ var patched=harmony.GetPatchedMethods().ToArray();
+ Check(patched.Length==7,"exactly seven intended patch targets");
+ foreach(var target in patched) Check(!new[]{"WorldGenStep_Terrain","WorldGenStep_Rivers","WorldGenStep_Lakes","BiomeDef"}.Contains(target.DeclaringType!.Name),"vanilla generation target exclusion");
+} finally { harmony.UnpatchAll("mh.realisticplanetmh.contracttests"); }
+}
+Console.WriteLine($"PASS: {count} IL/patch contract checks against supplied assemblies; no game world generated.");

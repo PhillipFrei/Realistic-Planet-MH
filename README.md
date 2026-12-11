@@ -1,23 +1,28 @@
 # Realistic Planet MH
 
-Kompakte, vollständig generierte RimWorld-Planeten mit **Vanilla-Weltgenerierung**.
+Ein schlanker eigenständiger Mod für **RimWorld 1.7**: vollständige kleine Planeten mit den originalen Klima-, Biom-, Temperatur-, Niederschlags-, Hügel-, Berg-, Fluss- und Seenroutinen des Spiels.
 
-## Zielbild
-- RimWorld 1.7 als Hauptziel; andere Versionen nur nach eigener Prüfung.
-- Weltabdeckung: **100 %** (Standard).
-- Gitter-Unterteilungen: **7** (Standard), optional 6 und 8.
-- Die **originalen RimWorld-Routinen** erzeugen Temperatur, Niederschlag, Biome, Hügel, Gebirge, Flüsse und Seen.
-- Kleinere Welten sollen weiterhin eine angemessene Anzahl von Fraktionssiedlungen erhalten.
-- Kompatibilitätsziele: Borders of the Rim und Geological Landforms.
+**0.1.0 experimental: kompiliert und automatisiert geprüft, noch nicht im Spiel abgenommen.** Details: [Teststatus](docs/AP07_TESTSTATUS.md). Die gleichnamige Datei TEST_STATUS.md liegt in der Installations-ZIP.
 
-## Status
-**Planungs-/Analysephase (AP 01). Kein kompilierter oder getesteter Mod.**
+## Installation und Benutzung
 
-Die Architektur und verifizierte Referenzen stehen nach Fertigstellung von AP 01 unter `docs/`. AP 01 wird in einem eigenen Pull Request vorbereitet.
+1. ZIP entpacken und den enthaltenen Ordner **RealisticPlanetMH** manuell in deinen gewünschten RimWorld-Modordner kopieren.
+2. Harmony für **1.7** und anschließend Realistic Planet MH aktivieren. Kein RP2, Planetsmith oder anderer Planetengrößen-Mod gleichzeitig.
+3. Unter Mod-Einstellungen Größe **7** verwenden; **6** und **8** sind optional. Die Weltparameterseite zeigt MH, Größe und **100 %** an; das Abdeckungsmenü bietet nur 100 %.
+4. Eine **neue Welt** erstellen. Bestehende Welten behalten ihr gespeichertes Gitter. Für Spielstände aus diesem experimentellen Build den Mod vorerst aktiviert lassen.
 
-## Herkunft und Lizenz
-Das Projekt ist als **eigenständige Minimalimplementierung** geplant, nicht als Kopie des vollständigen Klimasystems von Realistic Planets 2. RP2-Quellcode wird zunächst **nur als Referenz gelesen**, nicht in dieses Repository kopiert.
+Paket-ID: `mh.realisticplanetmh`. Installationsordner dauerhaft: `RealisticPlanetMH`. Die ZIP enthält keine Spiel-, Unity- oder Harmony-DLLs; Harmony muss separat installiert sein.
 
-Referenz: https://github.com/Koth-87/RP2-Public (Lizenz dort: CC BY-NC-SA 4.0). Falls später Code übernommen wird, müssen dessen Lizenz und Attribution ausdrücklich in diesem Projekt berücksichtigt werden.
+## Verhalten und Grenzen
 
-Eine endgültige Lizenz für eigenständig geschriebenen Code ist noch festzulegen.
+Die Größe ändert die Auflösung und damit die Weltkarte, nicht die Vanilla-Generierungsalgorithmen. Andere aktive Mods können deren Verhalten weiterhin ändern. Zusätzliche Planetenebenen und geladene Welten werden nicht skaliert.
+
+Die optionale Siedlungsskalierung begrenzt das Ziel anhand geeigneter freier Landfelder; Fraktionen und Platzierung bleiben Vanilla. Bei aktivem **Borders of the Rim** ist die MH-Skalierung vollständig deaktiviert. Lokales Borders wurde nur als 1.6-Fassung identifiziert: **keine bestätigte 1.7-Kompatibilität**. Geological Landforms führt 1.7, der gemeinsame Spieltest steht aber ebenfalls aus.
+
+Bei einer nicht passenden API deaktiviert der Mod seine Patches und protokolliert den Fehler. Ein erfolgreicher Abschluss der Weltgenerierungsmethode bescheinigt nicht, dass andere Weltgenerierungsschritte fehlerfrei waren: vor dem Spielen Log prüfen.
+
+## Entwicklung
+
+[Privater Build](docs/BUILD.md), [API-Nachweis](docs/AP01_API_VERIFIED.md), [Kompatibilität](docs/AP06_KOMPATIBILITAET.md), [Vanilla-Grenzen](docs/AP04_VANILLA.md).
+
+Eigenständig entwickelter Code unter MIT. Kein RP2-Code übernommen. Keine proprietären Referenzen im Repository; private Build-Eingaben ausschließlich außerhalb des Checkouts. Öffentliche CI prüft die eigenständigen Regeln und Repository-Vorgaben, nicht die privaten Spielbibliotheken.
