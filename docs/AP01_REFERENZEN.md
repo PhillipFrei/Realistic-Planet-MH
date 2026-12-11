@@ -1,20 +1,20 @@
 # AP 01 – Referenzinventar und tatsächlicher Prüfstatus
 
-**Prüfstand: 11.12.2026.** Alle unten als vorhanden markierten Dateien wurden **ausschließlich gelesen**, nicht in den Quellverzeichnissen verändert. Der Zugriff auf freigegebene Ordner auf dem Mac ist **nicht** nachgewiesen; die folgenden Befunde stammen aus hochgeladenen Dateien und aus öffentlichen GitHub-Quellen.
+**Prüfstand: 11.12.2026 (aktualisiert nach erneuter DLL-Übermittlung).** Alle unten als vorhanden markierten Dateien wurden **ausschließlich gelesen**, nicht in den Quellverzeichnissen verändert. Der Zugriff auf freigegebene Ordner auf dem Mac ist **nicht** nachgewiesen; die folgenden Befunde stammen aus hochgeladenen Dateien und aus öffentlichen GitHub-Quellen.
 
 ## A. Geprüfte hochgeladene Referenzen
 
 | Quelle | Tatsächlich geprüft | Ergebnis / Einschränkung |
 | --- | --- | --- |
 | `Archiv.zip` | `Version.txt`, `Contents/Info.plist`, DLL-/DLC-Verzeichnis | **RimWorld 1.6.4871 rev595**; Bundle-Info `CFBundleShortVersionString=1.6`. Enthält `Contents/Resources/Data/Managed/Assembly-CSharp.dll` sowie Core, Royalty und Biotech. **Kein Nachweis für 1.7.** |
-| `Assembly-CSharp.dll` (separat) | Datei existiert und Hash mit Archiv-DLL verglichen | Separat 15.644.672 Bytes, Archiv-DLL 15.767.552 Bytes; **nicht identisch**. Assemblierungs-Spielversion noch nicht belegt; darf **nicht als gesicherte 1.7-Referenz** behandelt werden. |
+| `Assembly-CSharp.dll` / `Assembly-CSharp(1).dll` (separat) | Aktuelle Dateien gelesen; PE/.NET-Format, Hash und eingebettete Versionszeichenfolge geprüft | Beide Dateien sind byteidentisch (SHA-256 `4957abfe8a95520371d3559cda67308e31442277b2a5bbe659410ea8250fdbeb`) und 15.644.672 Bytes groß. Die eingebettete Versionszeichenfolge lautet **`1.7.9833.26819`**. Damit **RimWorld-1.7-Hauptassembly nachgewiesen**, aber noch keine API-/Laufzeittests. Die Archiv-DLL ist eine andere, älter wirkende Datei (15.767.552 Bytes). |
 | `Unitydlls.zip` | ZIP-Mitglieder | Enthält zahlreiche Unity-Assemblies inkl. UnityEngine-Module; zugehörige RimWorld-1.7-Version nicht verifiziert. |
 | `3689625011(1).zip` | `About/About.xml`, `LICENSE.md`, Mitgliedsliste | `Realistic Planets 2.1`, Autor-Eintrag „Not Me“, `supportedVersions=1.6`, Paket-ID `koth.RealisticPlanets2`, zwei vorkompilierte Assemblies (`Realistic_Planets_2.dll`, `MapModeFramework.dll`), **kein Source-Ordner**. Enthält MIT-LICENSE; Herkunft und vollständige Weiterlizenzierung fremder Codebestandteile sind nicht abschließend verifiziert. |
 | `ModsConfig.xml` | gesamter Inhalt | `1.6.4871 rev597`, derzeit nur Core, Royalty und Biotech als aktive Mods gelistet; **keine belastbare vollständige Modliste** für Kompatibilitätstests. |
 | `Player(20261119-212326).log` | RP2-/Borders-WorldGen-Zeilen | RP2 Klimamodell 39, Regen-Mediane 286–401 mm; Borders of the Rim erzeugte in mehreren Durchläufen 474–494 Siedlungen in 28 Homelands. Belegt früheres Verhalten, **nicht** MH und **nicht** RimWorld 1.7. |
-| `Waylith.dll`, `UnityStubs.dll` | Dateiexistenz | Vorhanden; Relevanz oder 1.7-Tauglichkeit für MH nicht nachgewiesen. |
+| `Waylith.dll`, `UnityStubs.dll` | Beide aktuellen Dateien als PE/.NET-Assemblies gelesen, Größen/Hashes geprüft | `Waylith.dll`: 1.823.744 Bytes (SHA-256 `d85e755ce937e2af69f638afc820d3af1863092a5d7affab69caf69d009f187c`). `UnityStubs.dll`: 1.031.168 Bytes (SHA-256 `fffc170bbd6fbba8a215fed5b5bdc03d150acd2f7e01b910e4b389dc7eb3eb01`). Der eingebettete Quell-Fingerprint `49a0a97f145b899c176d099a9e22bf5654f42706` stimmt bei `UnityStubs.dll` und `Assembly-CSharp` überein; **starkes Indiz für zusammengehörige Referenzen**, nicht jedoch ein vollständiger Paketintegritätsnachweis. |
 
-Wichtige Trennung: Das Archiv enthält eine RimWorld-1.6-App; dass die separat vorliegende `Assembly-CSharp.dll` andere Bytes hat, beweist **keine** Version 1.7.
+Wichtige Trennung: Das ältere Archiv enthält eine RimWorld-1.6-App; die **separat hochgeladene** `Assembly-CSharp.dll` belegt über ihre **eigene eingebettete Versionskennung** RimWorld 1.7. Die genaue Build-Zugehörigkeit von Waylith wird später bei der API-/Build-Prüfung abgesichert.
 
 ## B. Öffentlich geprüfte Quellreferenzen
 
@@ -29,8 +29,8 @@ Wichtige Trennung: Das Archiv enthält eine RimWorld-1.6-App; dass die separat v
 
 ## C. Fehlende / nicht nachgewiesene Voraussetzungen
 
-- **Verifizierte RimWorld-1.7-Assembly-CSharp.dll** und zugehörige **1.7-Unity-/Game-Referenzen**.
-- Nachweis der genauen 1.7-API-Signaturen und 1.7-kompatibler Harmony-Referenzen.
+- **RimWorld-1.7-`Assembly-CSharp.dll` nachgewiesen** (`1.7.9833.26819`); `UnityStubs.dll` trägt den gleichen Build-Fingerprint. Die vollständige 1.7-Referenzkette ist noch über Build/API-Prüfung abzusichern.
+- Weiter offen: Nachweis der genauen **1.7-API-Signaturen** und eine passende **`0Harmony.dll`** bzw. reproduzierbar bezogene Harmony-Referenz.
 - Tatsächlich verfügbare, versionsgebundene Assemblies/Quellen von **Borders of the Rim** und **Geological Landforms**.
 - Laufzeitumgebung mit **RimWorld 1.7**, auf der komplette Welten erzeugt, gespeichert und geladen werden können.
 - Entscheidung über Projektlizenz: **eigenständig entwickelter Code** vs. nachweisbar lizenzkonforme direkte RP2-Codeübernahme. Keine RP2-Codeübernahme ohne Attribution/ShareAlike.
@@ -41,3 +41,7 @@ Wichtige Trennung: Das Archiv enthält eine RimWorld-1.6-App; dass die separat v
 - Keine Game-DLLs oder proprietären Spiel-Assets in ein öffentliches GitHub-Repository committen.
 - Builds und temporäre Arbeitskopien ausschließlich außerhalb der Originalverzeichnisse.
 - Auch bei erfolgreichen Build-Logs niemals „in RimWorld 1.7 getestet“ behaupten, ohne Ingame-Durchlauf.
+
+## E. Ergänzung nach erneuter Übermittlung am 11.12.2026
+
+Die drei aktuellen DLLs sind im Chat ausführbar lesbar. Insbesondere belegt `Assembly-CSharp(1).dll` (identisch mit `Assembly-CSharp.dll`) die RimWorld-Version **1.7.9833.26819**. `UnityStubs.dll` teilt den eingebetteten Build-Fingerprint der Spielassembly. **AP 01 ist damit hinsichtlich der Hauptassembly nicht mehr blockiert;** die genaue Signaturprüfung und Harmony-Referenz bleiben offene technische Aufgaben. Bis ein Build und Ingame-Test erfolgen, wird keine vollständige 1.7-Kompatibilität behauptet.
