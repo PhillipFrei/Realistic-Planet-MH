@@ -1,0 +1,1 @@
+<Project><PropertyGroup><UseSharedCompilation>false</UseSharedCompilation><NuGetAudit>false</NuGetAudit><Deterministic>true</Deterministic><ContinuousIntegrationBuild>true</ContinuousIntegrationBuild></PropertyGroup></Project>
