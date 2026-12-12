@@ -23,6 +23,10 @@ expected_rp2 = {
     'Astronomy/AxialAnnualInsolation.cs',
     'Astronomy/SolarSolsticeGeometry.cs',
     'Climate/ClimateData.cs',
+    'Climate/ClimatePackCodec.cs',
+    'Climate/ClimatePackEnvelope.cs',
+    'Climate/ClimateGameplayPack.cs',
+    'Climate/ClimateBakeRecord.cs',
     'WorldGenerationState.cs',
 }
 assert {p.relative_to(rp2).as_posix() for p in ported_sources} == expected_rp2, 'Review each new RP2 port file explicitly'
