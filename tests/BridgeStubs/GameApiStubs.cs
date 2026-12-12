@@ -39,6 +39,10 @@ namespace UnityEngine
 
 namespace RimWorld.Planet
 {
+    // Names and numeric values checked against the private 1.7 assembly.
+    public enum OverallRainfall { AlmostNone = 0, Little = 1, LittleBitLess = 2, Normal = 3, LittleBitMore = 4, High = 5, VeryHigh = 6 }
+    public enum OverallTemperature { VeryCold = 0, Cold = 1, LittleBitColder = 2, Normal = 3, LittleBitWarmer = 4, Hot = 5, VeryHot = 6 }
+
     public sealed class Tile
     {
         public float elevation, temperature, rainfall, swampiness;
@@ -69,8 +73,6 @@ namespace RimWorld.Planet
 
 namespace RimWorld
 {
-    public enum OverallRainfall { VeryLow, Low, Normal, High, VeryHigh }
-    public enum OverallTemperature { VeryCold, Cold, Normal, Warm, VeryWarm }
     // Game 1.7: SurfaceLayer derives from RimWorld.Planet.PlanetLayer.
     public sealed class SurfaceLayer : RimWorld.Planet.PlanetLayer { }
 }
@@ -93,7 +95,7 @@ namespace RimWorld.Planet
 
 namespace Verse
 {
-    public enum LoadSaveMode { Inactive = 0, Saving = 1, LoadingVars = 2, PostLoadInit = 3 }
+    public enum LoadSaveMode { Inactive = 0, Saving = 1, LoadingVars = 2, ResolvingCrossRefs = 3, PostLoadInit = 4 }
 
     public static class Scribe
     {
