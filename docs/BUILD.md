@@ -21,6 +21,21 @@ dotnet run --project tests/Rp2Portable -c Release
 
 Dies testet ausschließlich die quarantänisierte RP2-Astronomie, **nicht** die RimWorld-1.7-Weltgenerierung.
 
+**AP03.3: Staging-Bridge ohne Spiele-DLLs im öffentlichen CI:**
+
+```sh
+dotnet run --project tests/Rp2Bridge -c Release -p:UseGameStubs=true
+```
+
+**AP03.3: echte private 1.7-API-Referenzen (kein öffentliches GitHub-Artefakt):**
+
+```sh
+dotnet run --project tests/BridgeApiContracts -c Release -- /absoluter/privater/referenzordner
+dotnet build staging/Rp2Bridge/Rp2Bridge.csproj -c Release -p:GameRefs=/absoluter/privater/referenzordner
+```
+
+Dieser private Bridge-Build ist **noch keine** Erweiterung des ausgelieferten Mods. Ein separater Releasetest muss die Einbindung, die vollständige ClimatePack-Serialisierung und die Savegame-Lebenszyklen prüfen. Die Stubs sind ausschließlich Testimplementierungen der verwendeten API-Oberfläche und kein Ersatz für die originalen Spielreferenzen.
+
 Die Registrierung prüft das Anbringen und Entfernen der Patches in einem separaten Testprozess. Sie startet kein Spiel und erzeugt keine Welt. Alle Ausgaben liegen im Checkout oder unter artifacts; kein Skript installiert den Mod automatisch.
 
 Öffentliche GitHub Actions prüfen Quellinventar, Paket-ID, Binärausschluss und eigenständige Regeln. Sie bauen **nicht** gegen private Spiel-DLLs und sind kein Nachweis eines vollständigen Mod-Builds. Dieser erfolgt lokal nach obigen Befehlen. Keine proprietären DLLs als GitHub-Artefakt hochladen.

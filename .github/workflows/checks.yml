@@ -17,4 +17,5 @@ jobs:
       - run: dotnet run --project tests/Rules -c Release
       - run: dotnet run --project tests/Rp2Portable -c Release
       - run: dotnet run --project tests/Rp2State -c Release
+      - run: dotnet run --project tests/Rp2Bridge -c Release -p:UseGameStubs=true
       # No public game-DLL upload. Full build/API/Harmony tests run privately per docs/BUILD.md.
