@@ -1,0 +1,29 @@
+name: RP2 reference archive
+on:
+  push:
+    branches: [handoff/ap09-ui-20261212]
+    paths: ['.github/workflows/handoff-rp2-reference.yml']
+permissions:
+  contents: read
+jobs:
+  archive:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: Koth-87/RP2-Public
+          ref: 4c070862e59fb4fef1393c183a2d808ea08f1def
+          fetch-depth: 1
+          persist-credentials: false
+      - run: |
+          test "$(git rev-parse HEAD)" = "4c070862e59fb4fef1393c183a2d808ea08f1def"
+          git archive --format=zip --prefix=RP2-Public/ -o RP2_reference_source.zip HEAD
+          sha256sum RP2_reference_source.zip > SHA256SUMS
+          git ls-tree -r HEAD > GIT_TREE.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: rp2-pinned-source
+          path: |
+            RP2_reference_source.zip
+            SHA256SUMS
+            GIT_TREE.txt
