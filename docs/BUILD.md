@@ -36,6 +36,14 @@ dotnet build staging/Rp2Bridge/Rp2Bridge.csproj -c Release -p:GameRefs=/absolute
 
 Dieser private Bridge-Build ist **noch keine** Erweiterung des ausgelieferten Mods. Ein separater Releasetest muss die Einbindung, die vollständige ClimatePack-Serialisierung und die Savegame-Lebenszyklen prüfen. Die Stubs sind ausschließlich Testimplementierungen der verwendeten API-Oberfläche und kein Ersatz für die originalen Spielreferenzen.
 
+**AP03.5: originale RP2-Konfigurations- und Scribe-Deep-Tests gegen selbstgeschriebene Stubs:**
+
+```sh
+dotnet run --project tests/Rp2ConfigScribe -c Release -p:UseGameStubs=true
+```
+
+Für den echten Spielreferenz-API-Abgleich wurde `tests/BridgeApiContracts` um `Verse.Scribe_Deep` und `Verse.IExposable` erweitert. Diesen privat vor der Laufzeitfreigabe ausführen; öffentliche CI ersetzt das nicht.
+
 Die Registrierung prüft das Anbringen und Entfernen der Patches in einem separaten Testprozess. Sie startet kein Spiel und erzeugt keine Welt. Alle Ausgaben liegen im Checkout oder unter artifacts; kein Skript installiert den Mod automatisch.
 
 Öffentliche GitHub Actions prüfen Quellinventar, Paket-ID, Binärausschluss und eigenständige Regeln. Sie bauen **nicht** gegen private Spiel-DLLs und sind kein Nachweis eines vollständigen Mod-Builds. Dieser erfolgt lokal nach obigen Befehlen. Keine proprietären DLLs als GitHub-Artefakt hochladen.
