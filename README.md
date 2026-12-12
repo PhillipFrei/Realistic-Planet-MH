@@ -45,6 +45,12 @@ Die AP02-Quelldatei `Source/ClimateModes/WorldClimateMode.cs` enthält nur den *
 
 [Implementierungsbericht](docs/AP03_3_RIMWORLD_1_7_BRIDGE.md): Getrennter `staging/Rp2Bridge/`-Build mit `RimWorld.Planet.WorldComponent`, Welt-Tile-Lesebrücke und `WorldGenerationState`-Adapter. Die verwendeten Schnittstellen wurden aus der hochgeladenen **echten** 1.7-Assembly-CSharp-DLL geprüft; Stub-Tests laufen separat in GitHub CI. **Noch nicht** in die spielbare MH-0.1.0-DLL eingebunden, **kein** vollwertiger Klimapayload-/Savegame-Serializer und **kein** Ingame-Test. Das RP2-Backend bleibt gesperrt.
 
+## AP 03.4 – RP2-Klimadaten-Format portiert (isoliert)
+
+[Format- und Testbericht](docs/AP03_4_CLIMATE_SAVE_FORMAT.md): Original-RP2-`ClimatePack`-Quantisierung, gzip/Base64-`_z`-Felder einschließlich Legacy-Base64, die **19 originalen v2-Gameplay-Feldnamen** und ein noch nicht per Scribe angebundener `ClimateBakeRecord`-Datenkern mit Modellversion 39 und Geografie-Hash. `tests/Rp2SavePack` prüft die Portierung separat.
+
+**Noch keine funktionierende RP2-Savegame-Unterstützung:** Die Original-`ClimateConfiguration`-/`HydrologyConfiguration`-Scribe-Deep-Serialisierung, der echte `WorldComponent`-Save/Load-Adapter und Ingame-Prüfungen sind offen. Keine dieser Quellen wird von der installierbaren MH-0.1.0-Spieleassembly geladen. Der RP2-Modus bleibt gesperrt.
+
 ## Entwicklung
 
 [Privater Build](docs/BUILD.md), [API-Nachweis](docs/AP01_API_VERIFIED.md), [Kompatibilität](docs/AP06_KOMPATIBILITAET.md), [Vanilla-Grenzen](docs/AP04_VANILLA.md).
