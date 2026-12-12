@@ -13,6 +13,14 @@ python3 scripts/check_policy.py
 python3 scripts/package.py
 ```
 
+Zusätzliche öffentliche AP03-Tests (keine Spiel-DLLs notwendig):
+
+```sh
+dotnet run --project tests/Rp2Portable -c Release
+```
+
+Dies testet ausschließlich die quarantänisierte RP2-Astronomie, **nicht** die RimWorld-1.7-Weltgenerierung.
+
 Die Registrierung prüft das Anbringen und Entfernen der Patches in einem separaten Testprozess. Sie startet kein Spiel und erzeugt keine Welt. Alle Ausgaben liegen im Checkout oder unter artifacts; kein Skript installiert den Mod automatisch.
 
 Öffentliche GitHub Actions prüfen Quellinventar, Paket-ID, Binärausschluss und eigenständige Regeln. Sie bauen **nicht** gegen private Spiel-DLLs und sind kein Nachweis eines vollständigen Mod-Builds. Dieser erfolgt lokal nach obigen Befehlen. Keine proprietären DLLs als GitHub-Artefakt hochladen.
