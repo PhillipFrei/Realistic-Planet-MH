@@ -70,5 +70,5 @@ Quelle: [RP2-Quellcode (fixierter Commit)](https://github.com/Koth-87/RP2-Public
 - [x] Alle Originaldateien in einem festen Git-Tree inventarisiert.
 - [x] 39 Funktionsgruppen, Zuordnung AP04–AP12 und Klima-Modusstrategie dokumentiert.
 - [x] Bestehende MH-0.1.0-Implementierung abgegrenzt.
-- [ ] Ursprüngliche MMF-Quellen-Attribution und Lizenzdatei endgültig belegen.
+- [x] Ursprüngliche MMF-Quellen-Attribution und MIT-Lizenzdatei durch Originalrepo belegt; Einzelprüfung weiterer Fork-Assets verbleibt bei AP02.
 - [ ] Gegen tatsächliche Spiel-DLLs verifizierte Portierungs-Signaturtests (AP03).
