@@ -7,5 +7,5 @@
   <modDependencies><li><packageId>brrainz.harmony</packageId><displayName>Harmony</displayName><steamWorkshopUrl>steam://url/CommunityFilePage/2009463077</steamWorkshopUrl></li></modDependencies>
   <loadAfter><li>brrainz.harmony</li><li>NehsModsForDev.bordersoftherim</li><li>m00nl1ght.GeologicalLandforms</li></loadAfter>
   <incompatibleWith><li>koth.RealisticPlanets2</li></incompatibleWith>
-  <description>Small complete planets using vanilla climate, biomes and terrain generation. Grid 7 by default; 6 and 8 in mod settings. New worlds use 100% coverage. Requires RimWorld 1.7 and Harmony for 1.7. Experimental: in-game and compatibility acceptance tests are pending. Do not combine with other planet-size generators. Keep this mod enabled for its saves.</description>
+  <description>Small complete planets using vanilla climate, biomes and terrain generation. Version 0.1.1: faction profiles (save, load, rename, delete, default, RP2 import). Grid 7 by default; 6 and 8 in mod settings. New worlds use 100% coverage. Requires RimWorld 1.7 and Harmony for 1.7. Experimental: in-game and compatibility acceptance tests are pending. Do not combine with other planet-size generators. Keep this mod enabled for its saves.</description>
 </ModMetaData>
