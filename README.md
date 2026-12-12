@@ -37,6 +37,10 @@ Die AP02-Quelldatei `Source/ClimateModes/WorldClimateMode.cs` enthält nur den *
 
 [Portierungsbericht](docs/AP03_ERSTE_RP2_PORTIERUNG.md): erste RP2-Astronomiebausteine (Achsneigung, Jahresmittel-Insolation, Sonnenwende und Polarnacht) unter `third_party/RP2.Portable/` mit Original-Lizenz/Attribution und öffentlichen .NET-10-Tests. Diese Bibliothek ist **nicht im aktuellen Mod integriert**, der RP2-Klimamodus bleibt gesperrt. Weder vollständiger RP2-WorldGen noch Ingame-Abnahme wird hierdurch behauptet.
 
+## AP 03.2 – Isolierte Klima- und Welterzeugungsdaten
+
+[Portierungsbericht AP03.2](docs/AP03_2_CLIMATE_STATE.md): RP2-`ClimateData` (135 Original-Arrayfelder, Tier1/Tier2, Windwerte und Diagnosen) und `WorldGenerationState` (Phasen/Adaptervertrag) sind als **noch nicht mit RimWorld verknüpfte** .NET-10-Quellen unter `third_party/RP2.Portable/` vorbereitet. Öffentliche Regressionstests: `tests/Rp2State`. Eine funktionsfähige RP2-Generierung, ClimatePack/Scribe-Speicherung und ein 1.7-Ingame-Test sind **nicht** Bestandteil dieses Schrittes.
+
 ## Entwicklung
 
 [Privater Build](docs/BUILD.md), [API-Nachweis](docs/AP01_API_VERIFIED.md), [Kompatibilität](docs/AP06_KOMPATIBILITAET.md), [Vanilla-Grenzen](docs/AP04_VANILLA.md).
