@@ -80,6 +80,18 @@ Check(hydroCopy.referenceRainfallMm.CurrentValue == 1000f &&
       !hydroCopy.LakeConversionEnabled.CurrentValue, "hydrology numeric reset");
 Check(!hydroCopy.HasModifications(), "hydrology back to defaults");
 
+// Original RP2 7d75fba migration: old hillinessBias becomes mountainousness.
+Scribe_Values.Storage.Clear();
+Scribe_Values.Storage["hillinessBias"] = 0.25f;
+Scribe.mode = LoadSaveMode.LoadingVars;
+var legacyClimate = new ClimateConfiguration();
+legacyClimate.ExposeData();
+Near(legacyClimate.mountainousness.CurrentValue, 1.25f, 0.0001f,
+    "legacy hilliness bias migrated to modern mountainousness");
+Near(legacyClimate.hillinessBias.CurrentValue, 0f, 0f,
+    "legacy hilliness bias cleared after migration");
+Scribe_Values.Storage.Clear();
+
 var bakeRecord = new StagedClimateBakeRecord();
 var inputs = new ClimateBakeInputs(SeaLevel.EarthLike, AxialTilt.High, 7,
     1f, (int)OverallRainfall.Normal, (int)OverallTemperature.Normal,
@@ -170,6 +182,8 @@ Scribe_Values.Storage["mhClimatePayloadPresent"] = true;
 var stagingWorld = new WorldClimateComponent(world);
 Scribe.mode = LoadSaveMode.LoadingVars;
 stagingWorld.ExposeData();
+Scribe.mode = LoadSaveMode.PostLoadInit;
+stagingWorld.ExposeData(); // Real RimWorld Scribe lifecycle, never activates backend.
 Log.Errors.Clear();
 stagingWorld.FinalizeInit(true);
 Check(stagingWorld.StagedLoadedPackFields > 0 && stagingWorld.UnsupportedRp2Payload,
