@@ -11,6 +11,8 @@ assert [x.text for x in about.findall('supportedVersions/li')] == ['1.7']
 assert not list((root/'RealisticPlanetMH').glob('**/Patches/*.xml')), 'Unexpected XML patch'
 allowed = {'PlanetMod.cs','GenerationContext.cs','PlanetRules.cs','WorldPatches.cs','SettlementPatch.cs'}
 assert {p.name for p in (root/'Source').glob('*.cs')} == allowed, 'Review new patch/source files explicitly'
+assert {p.name for p in (root/'Source/Presets').glob('*.cs')} == {'FactionPresetStore.cs','FactionPresetUI.cs'}, 'Review preset sources explicitly'
+assert 'WorldFactionsUIUtility' in (root/'Source/Presets/FactionPresetUI.cs').read_text(encoding='utf-8'), 'Native faction UI integration missing'
 # RP2-derived code remains quarantined, with required notices for every source file.
 rp2 = root/'third_party/RP2.Portable'
 assert (rp2/'LICENSE.md').exists() and (rp2/'NOTICE.md').exists(), 'RP2 license/notice missing'

@@ -3,6 +3,7 @@ using HarmonyLib;
 using RimWorld;
 using RimWorld.Planet;
 using RealisticPlanetMH;
+using RealisticPlanetMH.Presets;
 using Verse;
 
 // Optional private game runtime directory supplies transitive dependencies for registration.
@@ -48,6 +49,23 @@ Check(menu.Count(c=>c.LoadsField(AccessTools.Field(typeof(Page_CreateWorldParams
 failed=false;
 try { CoverageOptionsPatch.Transpiler([]).ToList(); } catch(InvalidOperationException) { failed=true; }
 Check(failed,"changed menu rejected");
+var nativeFactionUi=AccessTools.Method(typeof(WorldFactionsUIUtility), "DoWindowContents", [typeof(UnityEngine.Rect), typeof(List<FactionDef>), typeof(bool)]);
+var customFactionUi=AccessTools.Method(typeof(FactionPresetMenuPatch),nameof(FactionPresetMenuPatch.Draw));
+var withPresets=FactionPresetMenuPatch.Transpiler(menuPatched).ToArray();
+Check(withPresets.Length==menuPatched.Length,"preset UI replaces exactly one call without changing stack or control flow");
+Check(withPresets.Count(c=>c.Calls(customFactionUi))==1 && withPresets.Count(c=>c.Calls(nativeFactionUi))==0,"one faction wrapper in native menu");
+Check(menuPatched.Count(c=>c.Calls(nativeFactionUi))==1,"input IL remains unchanged");
+Check(withPresets.Count(c=>c.LoadsField(AccessTools.Field(typeof(CoverageOptionsPatch),"FullCoverage")))==2,"coverage patch preserved");
+failed=false;
+try { FactionPresetMenuPatch.Transpiler([]).ToList(); } catch(InvalidOperationException) { failed=true; }
+Check(failed,"missing native faction call rejected");
+failed=false;
+try { FactionPresetMenuPatch.Transpiler([new(OpCodes.Call,nativeFactionUi),new(OpCodes.Call,nativeFactionUi)]).ToList(); } catch(InvalidOperationException) { failed=true; }
+Check(failed,"ambiguous native faction calls rejected");
+FactionPresetDefaultPatch.Prefix(false,out var initialOpen);
+Check(initialOpen,"default only on first open");
+FactionPresetDefaultPatch.Prefix(true,out var reopened);
+Check(!reopened,"reopen does not reapply default");
 var state=new GenerationContext(7,true);
 var error=new Exception("injected failure");
 Check(GenerateWorldPatch.Finalizer(error,state)==error,"original exception retained");
@@ -58,7 +76,7 @@ var harmony=new Harmony("mh.realisticplanetmh.contracttests");
 try {
  harmony.PatchAll(typeof(PlanetMod).Assembly);
  var patched=harmony.GetPatchedMethods().ToArray();
- Check(patched.Length==7,"exactly seven intended patch targets");
+ Check(patched.Length==8,"exactly eight intended patch targets");
  foreach(var target in patched) Check(!new[]{"WorldGenStep_Terrain","WorldGenStep_Rivers","WorldGenStep_Lakes","BiomeDef"}.Contains(target.DeclaringType!.Name),"vanilla generation target exclusion");
 } finally { harmony.UnpatchAll("mh.realisticplanetmh.contracttests"); }
 }
