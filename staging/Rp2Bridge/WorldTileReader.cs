@@ -44,8 +44,8 @@ public static class WorldTileReader
         for (int i = 0; i < n; i++)
         {
             var tile = layer.Tiles[i];
-            Vector2 longLat = grid.LongLatOf(i);
-            Vector3 center = grid.GetTileCenter(i).normalized;
+            Vector2 longLat = layer.LongLatOf(i);
+            Vector3 center = layer.GetTileCenter(i).normalized;
             if (!float.IsFinite(longLat.x) || !float.IsFinite(longLat.y)
                 || !float.IsFinite(center.x) || !float.IsFinite(center.y) || !float.IsFinite(center.z))
                 throw new InvalidOperationException($"Nonfinite surface geometry at {i}.");
