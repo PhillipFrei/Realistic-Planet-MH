@@ -1,0 +1,23 @@
+name: AP03.5 handoff source snapshot
+on:
+  push:
+    branches:
+      - handoff/ap03-5-20261212
+permissions:
+  contents: read
+jobs:
+  archive:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - run: |
+          git archive --format=zip --output=RP_MH_AP03_5_GitHub_Quellstand.zip 84181c9ddcc0a48d49ffc38b37cc79be96dbd0d7
+          test $(unzip -Z1 RP_MH_AP03_5_GitHub_Quellstand.zip | wc -l) -eq 79
+      - uses: actions/upload-artifact@v4
+        with:
+          name: AP03-5-Quellstand-84181c9d
+          path: RP_MH_AP03_5_GitHub_Quellstand.zip
+          retention-days: 7
+          if-no-files-found: error
