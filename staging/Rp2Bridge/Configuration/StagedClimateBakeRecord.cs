@@ -20,8 +20,9 @@ namespace RealisticPlanetMH.Rp2Bridge.Configuration;
 public sealed class StagedClimateBakeRecord : IExposable
 {
     public int modelVersion;
-    public ClimateConfiguration climateSettings = new();
-    public HydrologyConfiguration hydrologySettings = new();
+    // Scribe_Deep can return null during LoadingVars; PostLoadInit restores defaults.
+    public ClimateConfiguration? climateSettings = new();
+    public HydrologyConfiguration? hydrologySettings = new();
     public SeaLevel seaLevel = SeaLevel.Normal;
     public AxialTilt axialTilt = AxialTilt.Normal;
     public int subcount = 10;
