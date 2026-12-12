@@ -48,7 +48,7 @@
 
 Spätere getrennte Staging-Zone: `third_party/RP2/` nur für vollständig geklärte, lizenzkonform übernommene Source-/Assets und Metadaten. Das automatische Kompilieren aller RP2-Quelldateien in das bestehende `Source/RealisticPlanetMH.csproj` bleibt **verboten**, bis die Portierung explizit aktiviert wurde. `1.6/Assemblies/*.dll` sind **keine** 1.7-Buildinputs.
 
-[RP2-Lizenz](https://github.com/Koth-87/RP2-Public/blob/4c070862e59fb4fef1393c183a2d808ea08f1def/LICENSE.md): **CC BY-NC-SA 4.0**, Copyright 2026 Kothliim. Der bestehende eigenständige MH-Code trägt MIT. Ein zusammengesetztes Release aus übernommenem RP2-Code muss Lizenzen und beide Herkunftsvermerke transparent erhalten. Das eingebaute Map Mode Framework ist ein **Fork**; ursprüngliche Lizenz-/Autorennachweise sind vor Übernahme noch gesondert zu prüfen. Siehe [Lizenz- und Herkunftsdokumentation](AP02_LIZENZ_HERKUNFT.md).
+[RP2-Lizenz](https://github.com/Koth-87/RP2-Public/blob/4c070862e59fb4fef1393c183a2d808ea08f1def/LICENSE.md): **CC BY-NC-SA 4.0**, Copyright 2026 Kothliim. Der bestehende eigenständige MH-Code trägt MIT. Ein zusammengesetztes Release aus übernommenem RP2-Code muss Lizenzen und beide Herkunftsvermerke transparent erhalten. Das eingebaute Map Mode Framework ist ein **Fork**. Die ursprüngliche MIT-Lizenz mit Copyright 2024 nozomemu wurde inzwischen [direkt verifiziert](https://github.com/nozomemu/MapModeFramework/blob/7fcbf7bf9a6ebbe28fecfa0211bae2bab8bbe70d/LICENSE); die zusätzlichen RP2-Fork-Änderungen erfordern zusätzlich CC-BY-NC-SA-4.0-Hinweise. Einzelfallprüfung weiterer Assets/Beiträge bleibt nötig. Siehe [Lizenz- und Herkunftsdokumentation](AP02_LIZENZ_HERKUNFT.md).
 
 ## 5. Migration der bestehenden MH-Welt
 
