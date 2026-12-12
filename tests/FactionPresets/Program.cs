@@ -1,0 +1,53 @@
+using RealisticPlanetMH.Presets;
+using System.Security.Cryptography;
+var dir = Path.Combine(Path.GetTempPath(), "mh-presets-" + Guid.NewGuid().ToString("N"));
+Directory.CreateDirectory(dir);
+int checks = 0;
+void Check(bool ok, string name) { if (!ok) throw new Exception(name); checks++; Console.WriteLine("PASS: " + name); }
+void Reject(Action action, string name) { bool rejected = false; try { action(); } catch { rejected = true; } Check(rejected, name); }
+try {
+    var path = Path.Combine(dir, "mh", "FactionPresets.xml");
+    var store = new FactionPresetStore(path);
+    Check(store.Profiles.Count == 0 && !File.Exists(path), "read without creating file");
+    store.Save(new("Hightech", ["Spacer", "Empire", "Spacer"]));
+    store.Save(new("Lowtech", ["Tribe"]));
+    store.SetDefault("Hightech");
+    store = new(path);
+    Check(store.Get("hightech").DefNames.SequenceEqual(new[]{"Spacer","Empire","Spacer"}), "order and duplicate roundtrip");
+    Check(store.DefaultName == "Hightech", "default roundtrip");
+    var bytes = File.ReadAllBytes(path);
+    Reject(() => store.Save(new("HIGHTECH", ["Tribe"])), "case-insensitive overwrite denied");
+    Check(File.ReadAllBytes(path).SequenceEqual(bytes), "rejection leaves disk unchanged");
+    var copy = store.Get("Hightech"); copy.DefNames[0] = "Changed";
+    Check(store.Get("Hightech").DefNames[0] == "Spacer", "detached copy");
+    store.Rename("Hightech", "Hightech 2");
+    Check(new FactionPresetStore(path).DefaultName == "Hightech 2", "rename preserves default");
+    Reject(() => store.Rename("Hightech 2", "lowtech"), "rename collision denied");
+    store.Save(new("Hightech 2", ["Empire"]), true);
+    Check(new FactionPresetStore(path).Get("Hightech 2").DefNames.SequenceEqual(new[]{"Empire"}), "explicit overwrite");
+    store.Delete("Hightech 2");
+    Check(new FactionPresetStore(path).DefaultName == null, "delete clears default");
+    store.Save(new("../Test", []));
+    Check(new FactionPresetStore(path).Get("../Test").DefNames.Length == 0, "empty profile and name not used as path");
+    store.Save(new("Ä & < >", ["Tribe"]));
+    Check(new FactionPresetStore(path).Contains("Ä & < >"), "unicode and XML escaping");
+    Reject(() => store.Save(new(" ", [])), "blank name rejected");
+    var legacy = Path.Combine(dir, "RP2.xml");
+    File.WriteAllText(legacy, "<FactionSetupPreset><name>Original</name><description>old</description><savedDateTicks>123</savedDateTicks><factionDefNames><li>Tribe</li><li>Spacer</li><li>Tribe</li></factionDefNames></FactionSetupPreset>");
+    var hash = SHA256.HashData(File.ReadAllBytes(legacy));
+    var imported = FactionPresetStore.ReadLegacy(legacy); store.Save(imported);
+    Check(new FactionPresetStore(path).Get("Original").DefNames.SequenceEqual(new[]{"Tribe","Spacer","Tribe"}), "RP2 XML import order and duplicates");
+    Check(SHA256.HashData(File.ReadAllBytes(legacy)).SequenceEqual(hash), "original bytes unchanged");
+    var limits = new Dictionary<string,int>{{"Tribe",2},{"Spacer",1}};
+    Check(FactionPresetStore.ValidateSelection(imported.DefNames, limits).Length == 0, "valid selection");
+    Check(FactionPresetStore.ValidateSelection(["Tribe","Missing","Spacer","Spacer"], limits).Length == 2, "missing defs and over-limit copies reported");
+    Check(FactionPresetStore.ValidateSelection([], limits).Length == 0, "empty selection valid");
+    File.WriteAllText(legacy, "<!DOCTYPE FactionSetupPreset [<!ENTITY x SYSTEM 'file:///etc/passwd'>]><FactionSetupPreset><name>&x;</name></FactionSetupPreset>");
+    Reject(() => FactionPresetStore.ReadLegacy(legacy), "DTD forbidden");
+    File.WriteAllText(legacy, "<FactionSetupPreset><name>Bad</name></FactionSetupPreset>");
+    Reject(() => FactionPresetStore.ReadLegacy(legacy), "missing list rejected");
+    File.WriteAllText(legacy, "<MhFactionPresets version='2' />");
+    Reject(() => new FactionPresetStore(legacy), "future schema rejected");
+    Check(!Directory.EnumerateFiles(Path.GetDirectoryName(path)!, "*.tmp").Any(), "temporary file cleanup");
+    Console.WriteLine($"PASS: {checks} faction preset checks");
+} finally { Directory.Delete(dir,true); }
