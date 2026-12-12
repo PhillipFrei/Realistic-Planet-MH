@@ -10,13 +10,13 @@ entries={
  'LICENSE': root/'LICENSE',
  'README.md': root/'README.md',
  'CHANGELOG.md': root/'CHANGELOG.md',
- 'TEST_STATUS.md': root/'docs/AP07_TESTSTATUS.md',
+ 'TEST_STATUS.md': root/'docs/AP09_1_FRAKTIONSPROFILE.md',
 }
-for name in ['BUILD.md','AP01_API_VERIFIED.md','AP06_KOMPATIBILITAET.md','AP04_VANILLA.md','AP07_TESTSTATUS.md']:
+for name in ['BUILD.md','AP01_API_VERIFIED.md','AP06_KOMPATIBILITAET.md','AP04_VANILLA.md','AP07_TESTSTATUS.md','AP09_1_FRAKTIONSPROFILE.md']:
  entries['docs/'+name]=root/'docs'/name
 assert all(p.is_file() for p in entries.values()), 'Build and test before packaging'
 manifest={name:hashlib.sha256(p.read_bytes()).hexdigest() for name,p in entries.items()}
-archive=out/'RealisticPlanetMH-0.1.0-experimental-RW1.7.zip'
+archive=out/'RealisticPlanetMH-0.1.1-experimental-RW1.7.zip'
 with zipfile.ZipFile(archive,'w',zipfile.ZIP_DEFLATED) as z:
  for name,p in sorted(entries.items()):
   info=zipfile.ZipInfo('RealisticPlanetMH/'+name,(2026,12,11,0,0,0))
