@@ -1,6 +1,8 @@
 # Realistic Planet MH
 
-Ein schlanker eigenständiger Mod für **RimWorld 1.7**: vollständige kleine Planeten mit den originalen Klima-, Biom-, Temperatur-, Niederschlags-, Hügel-, Berg-, Fluss- und Seenroutinen des Spiels.
+**Aktueller Build 0.1.0:** schlanker eigenständiger Mod für **RimWorld 1.7** mit kleinen Planeten und unveränderter Vanilla-Weltgenerierung.
+
+**Neuer Entwicklungsauftrag (AP 01–02):** Vollständiger Funktionsumfang von [Realistic Planets 2](https://github.com/Koth-87/RP2-Public), plus ein separat auswählbarer **Vanilla-Klima-/Biommodus** als Standard. Das ist zunächst ein **Entwicklungsziel**, nicht der Funktionsumfang des aktuellen 0.1.0-Builds.
 
 **0.1.0 experimental: kompiliert und automatisiert geprüft, noch nicht im Spiel abgenommen.** Details: [Teststatus](docs/AP07_TESTSTATUS.md). Die gleichnamige Datei TEST_STATUS.md liegt in der Installations-ZIP.
 
@@ -21,8 +23,18 @@ Die optionale Siedlungsskalierung begrenzt das Ziel anhand geeigneter freier Lan
 
 Bei einer nicht passenden API deaktiviert der Mod seine Patches und protokolliert den Fehler. Ein erfolgreicher Abschluss der Weltgenerierungsmethode bescheinigt nicht, dass andere Weltgenerierungsschritte fehlerfrei waren: vor dem Spielen Log prüfen.
 
+## Vollausbau AP 01–02 (noch nicht spielbar)
+
+- [Vollständiges RP2-Dateiinventar](docs/AP01_RP2_DATEIINVENTAR.md): 363 Dateien am fixierten Original-Commit.
+- [Funktionsmatrix und Klimamodus-Vertrag](docs/AP01_RP2_FUNKTIONSMATRIX.md): Vanilla- und RP2-Klima klar getrennt.
+- [Migrationsarchitektur](docs/AP02_MIGRATIONSARCHITEKTUR.md): keine doppelten Harmony-Patches, sichere Savegames, AP-Zuordnungen.
+- [Herkunft/Lizenzen](docs/AP02_LIZENZ_HERKUNFT.md): RP2 CC BY-NC-SA 4.0; MMF-Original-MIT-Lizenz direkt geprüft; gesonderte Prüfung von Fork-Assets und Attribution vor Übernahme ausstehend.
+- Sicherung der 0.1.0-Quellen: [archive/mh-0.1.0-minimal](https://github.com/PhillipFrei/Realistic-Planet-MH/tree/archive/mh-0.1.0-minimal).
+
+Die AP02-Quelldatei `Source/ClimateModes/WorldClimateMode.cs` enthält nur den **gesperrten** Modusvertrag. Der RP2-Modus ist noch nicht verfügbar; das Einstellungsmenü zeigt ihn nicht an. Es wurde bislang kein fremder RP2-Code übernommen. `main` und der bestehende installierte Mod bleiben unverändert.
+
 ## Entwicklung
 
 [Privater Build](docs/BUILD.md), [API-Nachweis](docs/AP01_API_VERIFIED.md), [Kompatibilität](docs/AP06_KOMPATIBILITAET.md), [Vanilla-Grenzen](docs/AP04_VANILLA.md).
 
-Eigenständig entwickelter Code unter MIT. Kein RP2-Code übernommen. Keine proprietären Referenzen im Repository; private Build-Eingaben ausschließlich außerhalb des Checkouts. Öffentliche CI prüft die eigenständigen Regeln und Repository-Vorgaben, nicht die privaten Spielbibliotheken.
+Bisher eigenständig entwickelter Code unter MIT. In AP01/AP02 noch kein RP2-Code übernommen; vor einer späteren vollständigen Portierung sind CC BY-NC-SA 4.0 und die gesonderte MMF-Herkunft zu berücksichtigen. Keine proprietären Referenzen im Repository; private Build-Eingaben ausschließlich außerhalb des Checkouts. Öffentliche CI prüft die eigenständigen Regeln und Repository-Vorgaben, nicht die privaten Spielbibliotheken.

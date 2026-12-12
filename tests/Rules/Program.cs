@@ -1,4 +1,5 @@
 using RealisticPlanetMH;
+using RealisticPlanetMH.ClimateModes;
 int count = 0;
 void Check(bool ok, string description) { if(!ok) throw new Exception(description); count++; }
 Check(PlanetRules.TileCount(6)==7292,"grid6");
@@ -29,4 +30,12 @@ Check(PlanetRules.AdjustDensity(100,100,100,0,0)==0,"zero population");
 Check(PlanetRules.AdjustDensity(-1,100,100,0,1)==0,"negative density");
 Check(PlanetRules.AdjustDensity(100,100,100,0,float.PositiveInfinity)==0,"infinite population");
 Check(Math.Abs(PlanetRules.AdjustDensity(1,PlanetRules.TileCount(8),60000,0,1)-9)<0.001,"uncapped compensation");
-Console.WriteLine($"PASS: {count} rule/context checks. No game runtime exercised.");
+Check(ClimateModeContract.DefaultMode == WorldClimateMode.Vanilla, "Vanilla is the default climate backend");
+Check(ClimateModeContract.IsAvailable(WorldClimateMode.Vanilla), "Vanilla backend is available");
+Check(!ClimateModeContract.IsAvailable(WorldClimateMode.RealisticPlanets2), "RP2 backend remains locked until ported");
+Check(!ClimateModeContract.MayRunRp2TerrainOverride(WorldClimateMode.Vanilla), "No RP2 terrain override under Vanilla");
+Check(!ClimateModeContract.MayRunRp2TerrainOverride(WorldClimateMode.RealisticPlanets2), "RP2 terrain override not accidentally enabled during AP02");
+Check(!ClimateModeContract.MayShowRp2ClimateControls(WorldClimateMode.Vanilla), "RP2 climate controls remain hidden in Vanilla");
+Check(!ClimateModeContract.MayShowRp2ClimateControls(WorldClimateMode.RealisticPlanets2), "RP2 controls remain hidden until functioning");
+Check(!ClimateModeContract.IsAvailable((WorldClimateMode)255), "Invalid climate backend is unavailable");
+Console.WriteLine($"PASS: {count} rule/context/mode-gate checks. No game runtime exercised.");
