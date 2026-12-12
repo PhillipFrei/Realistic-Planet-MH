@@ -1,5 +1,6 @@
 using RimWorld.Planet;
 using Verse;
+using RealisticPlanetMH.Rp2Port.Climate;
 
 namespace RealisticPlanetMH.Rp2Bridge;
 
@@ -17,13 +18,31 @@ public sealed class WorldClimateComponent : WorldComponent
     private int schemaVersion = CurrentSchema;
     private int climateMode = VanillaMode;
     private bool climatePayloadPresent;
+    private readonly World owner;
+    private ClimateData? detachedRuntimeData;
 
     public int SchemaVersion => schemaVersion;
     public int ClimateModeCode => climateMode;
     public bool UnsupportedRp2Payload =>
-        climateMode != VanillaMode || climatePayloadPresent || schemaVersion > CurrentSchema;
+        climateMode != VanillaMode || climatePayloadPresent || schemaVersion > CurrentSchema || schemaVersion < 0;
+    public bool HasTransientClimateData => detachedRuntimeData is not null;
+    public bool BelongsTo(World world) => ReferenceEquals(owner, world);
 
-    public WorldClimateComponent(World world) : base(world) { }
+    public WorldClimateComponent(World world) : base(world)
+    {
+        owner = world ?? throw new ArgumentNullException(nameof(world));
+    }
+
+    /// <summary>
+    /// Detached, nonpersistent RP2 work arrays: never derived from saved headers.
+    /// Available for staging bridge tests only; no released MH code calls this.
+    /// </summary>
+    public ClimateData GetOrCreateDetachedClimateData()
+    {
+        if (UnsupportedRp2Payload)
+            throw new InvalidOperationException("Unsupported or incomplete RP2 save cannot supply working climate data.");
+        return detachedRuntimeData ??= new ClimateData();
+    }
 
     /// <summary>
     /// Stage only a Vanilla metadata header. RP2 generation/save is blocked.
@@ -67,6 +86,8 @@ public sealed class WorldClimateComponent : WorldComponent
     {
         base.FinalizeInit(fromLoad);
         if (!fromLoad) return;
+        // Never mistake temporary arrays from an earlier world/load for restored climate.
+        detachedRuntimeData = null;
 
         if (UnsupportedRp2Payload)
             Log.Error(
