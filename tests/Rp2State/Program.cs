@@ -17,6 +17,8 @@ void Throws<T>(Action action, string description) where T : Exception
     throw new Exception($"AP03.2 expected {typeof(T).Name}: {description}");
 }
 
+Check(typeof(ClimateData).GetFields(System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.Public)
+          .Count(f => f.FieldType.IsArray) == 135, "all 135 original RP2 array fields preserved");
 var data = new ClimateData();
 Throws<ArgumentOutOfRangeException>(() => data.InitializeArrays(0), "reject empty world");
 Throws<ArgumentOutOfRangeException>(() => data.InitializeArrays(-1), "reject negative world");
