@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.2 experimental – AP09.1 UI – 12.12.2026
+
+- Four original-style faction buttons above the native list; separate menus, profile name, description, timestamp, default and reset.
+- Backward-compatible profile XML; read-only RP2 metadata import.
+- 29 portable checks and 149 IL contracts passed; actual game UI pending.
+
 ## 0.1.1 experimental – AP09.1 – 12.12.2026
 
 - Fraktionsprofile: speichern, laden, umbenennen, löschen, bestätigen, Standard, lesender RP2-Import.
