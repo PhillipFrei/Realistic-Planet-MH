@@ -50,8 +50,25 @@ allowed_bridge_sources = {
     'WorldClimateComponent.cs',
     'WorldTileReader.cs',
     'RimWorldGenerationReferences.cs',
+    'StagedClimateSavePayload.cs',
 }
 assert {p.name for p in bridge.glob('*.cs')} == allowed_bridge_sources, 'Review each bridge source explicitly'
+config_sources = {
+    'ConfigValue.cs',
+    'ClimateConfiguration.cs',
+    'HydrologyConfiguration.cs',
+    'StagedClimateBakeRecord.cs',
+}
+assert {p.name for p in (bridge/'Configuration').glob('*.cs')} == config_sources, 'Review each RP2 config port file explicitly'
+for source in (bridge/'Configuration').glob('*.cs'):
+    data = source.read_text(encoding='utf-8')
+    assert all(t in data for t in ('CC BY-NC-SA 4.0', 'Original:', 'Commit:')), f'Missing RP2 config attribution: {source}'
+payload_source = (bridge/'StagedClimateSavePayload.cs').read_text(encoding='utf-8')
+assert all(t in payload_source for t in ('CC BY-NC-SA 4.0', 'Original:', 'Commit:')), 'Staged save payload provenance missing'
+assert 'Scribe_Deep.Look(ref climateSettings' in (bridge/'Configuration/StagedClimateBakeRecord.cs').read_text(encoding='utf-8'), 'Deep climate config save hook missing'
+assert 'Scribe_Deep.Look(ref hydrologySettings' in (bridge/'Configuration/StagedClimateBakeRecord.cs').read_text(encoding='utf-8'), 'Deep hydrology config save hook missing'
+assert 'Scribe_Deep.Look(ref bakeRecord' in payload_source, 'Bake record deep save missing'
+
 assert (bridge/'Rp2Bridge.csproj').exists(), 'Missing RP2 bridge project'
 bridge_notice = bridge/'NOTICE.md'
 assert bridge_notice.exists() and 'CC BY-NC-SA 4.0' in bridge_notice.read_text(encoding='utf-8'), 'Missing bridge source provenance'
