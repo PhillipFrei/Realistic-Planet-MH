@@ -43,4 +43,34 @@ Check(AxialAnnualInsolation.TemperatureOffset(90f, 0f) < -10f,
 Check(AxialAnnualInsolation.TemperatureOffset(0f, 0f) > 0f,
     "zero tilt warms equatorial annual mean");
 
+
+foreach (var degrees in new[] { 0f, 11.25f, 22.5f, 33.75f, 45f })
+{
+    var equator = SolarSolsticeGeometry.GetSolsticeInsolation(0f, degrees);
+    Check(MathF.Abs(equator.EquinoxDailyQ - SolarSolsticeGeometry.SolsticeInsolation.EquatorEquinoxReference) < 0.0001f,
+        $"equatorial equinox insolation {degrees}");
+    Check(MathF.Abs(equator.SummerDayFraction - 0.5f) < 0.0001f &&
+          MathF.Abs(equator.WinterDayFraction - 0.5f) < 0.0001f,
+        $"equatorial day length at {degrees}");
+    foreach (var lat in new[] { 0f, 23f, 45f, 66f, 90f })
+    {
+        var s = SolarSolsticeGeometry.GetSolsticeInsolation(lat, degrees);
+        Check(float.IsFinite(s.SummerDailyQ) && float.IsFinite(s.WinterDailyQ) &&
+              float.IsFinite(s.EquinoxDailyQ), $"finite radiation {lat}/{degrees}");
+        Check(s.SummerDayFraction >= 0f && s.SummerDayFraction <= 1f &&
+              s.WinterDayFraction >= 0f && s.WinterDayFraction <= 1f,
+            $"day fractions in bounds {lat}/{degrees}");
+        Check(s.PolarNightDepth >= 0f && s.PolarNightDepth <= 1f,
+            $"polar-night depth in bounds {lat}/{degrees}");
+    }
+}
+var poleHighTilt = SolarSolsticeGeometry.GetSolsticeInsolation(90f, 45f);
+Check(poleHighTilt.SummerDayFraction > 0.99f, "northern summer has midnight sun near pole");
+Check(poleHighTilt.WinterDayFraction < 0.01f, "northern winter has polar night near pole");
+Check(poleHighTilt.PolarNightDepth > 0.99f, "polar-night depth near pole");
+Check(MathF.Abs(SolarSolsticeGeometry.DiurnalAltitudeSpanFactor(0f, 0f) - 1f) < 0.0001f,
+    "equator equinox has full diurnal altitude span");
+Check(SolarSolsticeGeometry.DiurnalAltitudeSpanFactor(90f, -45f) == 0f,
+    "polar-night diurnal swing disabled");
+
 Console.WriteLine($"PASS: {checks} isolated RP2 astronomy checks. No RimWorld API or Ingame test performed.");
