@@ -29,10 +29,23 @@ public static class ClimatePackEnvelope
         {
             // Mirrors original Scribe_Values.Look(ref string, label+"_z") on null.
             store.Remove(label + "_z");
+            store.Remove(label);
             return;
         }
         if (raw.Length > MaximumDecompressedBytes)
             throw new InvalidDataException("Climate pack too large.");
+        if (raw.Length == 0)
+        {
+            // Some .NET gzip implementations emit no member for an empty Write.
+            // Emit the standard 20-byte RFC 1952 empty gzip member explicitly.
+            store[label + "_z"] = Convert.ToBase64String(new byte[]
+            {
+                0x1f, 0x8b, 0x08, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x03,
+                0x03, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00
+            });
+            store.Remove(label);
+            return;
+        }
         using var output = new MemoryStream();
         using (var gzip = new GZipStream(output, CompressionLevel.Optimal, leaveOpen: true))
             gzip.Write(raw);
