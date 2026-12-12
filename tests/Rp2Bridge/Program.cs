@@ -29,10 +29,10 @@ var world = new World();
 var layer = world.grid.Surface;
 layer.Tiles.Add(new Tile { elevation = 2000f, temperature = 11f, rainfall = 400f, swampiness = 0.3f });
 layer.Tiles.Add(new Tile { elevation = -10f, temperature = 24f, rainfall = 1500f, swampiness = 0.1f });
-world.grid.LatLon.Add(new UnityEngine.Vector2(10f, 60f));
-world.grid.LatLon.Add(new UnityEngine.Vector2(-40f, -23.5f));
-world.grid.Centers.Add(new UnityEngine.Vector3(2f, 0f, 0f));
-world.grid.Centers.Add(new UnityEngine.Vector3(0f, 0f, 3f));
+layer.LatLon.Add(new UnityEngine.Vector2(10f, 60f));
+layer.LatLon.Add(new UnityEngine.Vector2(-40f, -23.5f));
+layer.Centers.Add(new UnityEngine.Vector3(2f, 0f, 0f));
+layer.Centers.Add(new UnityEngine.Vector3(0f, 0f, 3f));
 
 var component = new WorldClimateComponent(world);
 Check(component.SchemaVersion == 1 && component.ClimateModeCode == 0 &&
@@ -123,11 +123,11 @@ Throws<InvalidOperationException>(() =>
         new object(), new object(), new object(), false, new ClimateData()),
     "wrong world grid rejected");
 
-var invalidLayer = new PlanetLayer();
+var invalidLayer = new RimWorld.SurfaceLayer();
 invalidLayer.Tiles.Add(new Tile { elevation = float.NaN, temperature = 2f, rainfall = 5f });
 var invalidGrid = new WorldGrid { Surface = invalidLayer };
-invalidGrid.LatLon.Add(new UnityEngine.Vector2(0, 0));
-invalidGrid.Centers.Add(new UnityEngine.Vector3(1, 0, 0));
+invalidLayer.LatLon.Add(new UnityEngine.Vector2(0, 0));
+invalidLayer.Centers.Add(new UnityEngine.Vector3(1, 0, 0));
 Throws<InvalidOperationException>(() =>
     new RimWorldGenerationReferences(invalidGrid, invalidLayer, new DummyNoise(),
         new object(), new object(), new object(), false, new ClimateData())
