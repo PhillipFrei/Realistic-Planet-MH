@@ -1,0 +1,27 @@
+name: AP09 handoff archive
+on:
+  push:
+    branches: [handoff/ap09-ui-20261212]
+    paths: ['.github/workflows/handoff-ap09.yml']
+permissions:
+  contents: read
+jobs:
+  archive:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: '8a2ee594caa63e26e197f0c9b194fdff1d178f59'
+          fetch-depth: 1
+      - run: |
+          test "$(git rev-parse HEAD)" = "8a2ee594caa63e26e197f0c9b194fdff1d178f59"
+          git archive --format=zip --prefix=Realistic-Planet-MH/ -o MH_AP09_source.zip HEAD
+          sha256sum MH_AP09_source.zip > SHA256SUMS
+          git ls-tree -r HEAD > GIT_TREE.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ap09-exact-source
+          path: |
+            MH_AP09_source.zip
+            SHA256SUMS
+            GIT_TREE.txt
