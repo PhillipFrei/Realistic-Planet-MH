@@ -133,6 +133,8 @@ Check(Scribe_Values.Calls.Count(x => x.Key.StartsWith("bakeRecord/hydrologySetti
 var restored = new StagedClimateSavePayload();
 Scribe.mode = LoadSaveMode.LoadingVars;
 restored.ExposeData();
+Scribe.mode = LoadSaveMode.PostLoadInit;
+restored.ExposeData(); // Real RimWorld Scribe lifecycle restores ForceSaveAll here.
 Check(restored.bakeRecord is not null &&
       restored.bakeRecord.climateSettings.manualPolarTemp.CurrentValue == -29.5f &&
       restored.bakeRecord.hydrologySettings.LakeConversionEnabled.CurrentValue,
