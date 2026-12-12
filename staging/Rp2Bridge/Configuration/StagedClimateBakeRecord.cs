@@ -6,7 +6,7 @@
 // retain the original 15 Scribe field names, enum/default values and Scribe_Deep
 // nested config snapshots. This is still NOT in a released game assembly.
 using System;
-using RimWorld;
+using RimWorld.Planet;
 using Verse;
 using RealisticPlanetMH.Rp2Port.Astronomy;
 using RealisticPlanetMH.Rp2Port.Climate;
