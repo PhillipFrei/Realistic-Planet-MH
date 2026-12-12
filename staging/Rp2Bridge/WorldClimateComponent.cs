@@ -20,6 +20,7 @@ public sealed class WorldClimateComponent : WorldComponent
     private bool climatePayloadPresent;
     private readonly World owner;
     private ClimateData? detachedRuntimeData;
+    private bool loadedFromSave;
 
     public int SchemaVersion => schemaVersion;
     public int ClimateModeCode => climateMode;
@@ -56,8 +57,8 @@ public sealed class WorldClimateComponent : WorldComponent
             throw new InvalidOperationException("RP2 mode requires a completed climate serializer.");
         }
 
-        if (climateMode != VanillaMode || climatePayloadPresent)
-            throw new InvalidOperationException("Existing world climate mode cannot be overwritten.");
+        if (loadedFromSave || UnsupportedRp2Payload)
+            throw new InvalidOperationException("A loaded world cannot have its climate mode rewritten.");
 
         schemaVersion = CurrentSchema;
         climateMode = VanillaMode;
@@ -77,6 +78,7 @@ public sealed class WorldClimateComponent : WorldComponent
         }
 
         base.ExposeData();
+        if (Scribe.mode == LoadSaveMode.LoadingVars) loadedFromSave = true;
         Scribe_Values.Look(ref schemaVersion, "mhClimateSchema", 0);
         Scribe_Values.Look(ref climateMode, "mhClimateMode", VanillaMode);
         Scribe_Values.Look(ref climatePayloadPresent, "mhClimatePayloadPresent", false);
@@ -86,6 +88,7 @@ public sealed class WorldClimateComponent : WorldComponent
     {
         base.FinalizeInit(fromLoad);
         if (!fromLoad) return;
+        loadedFromSave = true;
         // Never mistake temporary arrays from an earlier world/load for restored climate.
         detachedRuntimeData = null;
 
