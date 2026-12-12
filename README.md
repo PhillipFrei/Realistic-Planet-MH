@@ -28,7 +28,7 @@ Bei einer nicht passenden API deaktiviert der Mod seine Patches und protokollier
 - [Vollständiges RP2-Dateiinventar](docs/AP01_RP2_DATEIINVENTAR.md): 363 Dateien am fixierten Original-Commit.
 - [Funktionsmatrix und Klimamodus-Vertrag](docs/AP01_RP2_FUNKTIONSMATRIX.md): Vanilla- und RP2-Klima klar getrennt.
 - [Migrationsarchitektur](docs/AP02_MIGRATIONSARCHITEKTUR.md): keine doppelten Harmony-Patches, sichere Savegames, AP-Zuordnungen.
-- [Herkunft/Lizenzen](docs/AP02_LIZENZ_HERKUNFT.md): RP2 CC BY-NC-SA 4.0; MMF-Fork-Primärquellenprüfung ausstehend.
+- [Herkunft/Lizenzen](docs/AP02_LIZENZ_HERKUNFT.md): RP2 CC BY-NC-SA 4.0; MMF-Original-MIT-Lizenz direkt geprüft; gesonderte Prüfung von Fork-Assets und Attribution vor Übernahme ausstehend.
 - Sicherung der 0.1.0-Quellen: [archive/mh-0.1.0-minimal](https://github.com/PhillipFrei/Realistic-Planet-MH/tree/archive/mh-0.1.0-minimal).
 
 Die AP02-Quelldatei `Source/ClimateModes/WorldClimateMode.cs` enthält nur den **gesperrten** Modusvertrag. Der RP2-Modus ist noch nicht verfügbar; das Einstellungsmenü zeigt ihn nicht an. Es wurde bislang kein fremder RP2-Code übernommen. `main` und der bestehende installierte Mod bleiben unverändert.
