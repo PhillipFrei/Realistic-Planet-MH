@@ -53,6 +53,10 @@ try {
     Check(FactionPresetStore.ValidateSelection(imported.DefNames, limits).Length == 0, "valid selection");
     Check(FactionPresetStore.ValidateSelection(["Tribe","Missing","Spacer","Spacer"], limits).Length == 2, "missing defs and over-limit copies reported");
     Check(FactionPresetStore.ValidateSelection([], limits).Length == 0, "empty selection valid");
+    var protectedMinimums = new Dictionary<string,int>{{"Tribe",2},{"Spacer",1}};
+    Check(FactionPresetStore.ValidateProtectedSelection(imported.DefNames, protectedMinimums).Length == 0, "protected counts preserved");
+    Check(FactionPresetStore.ValidateProtectedSelection(["Tribe"], protectedMinimums).Length == 2, "protected faction removal rejected");
+    Check(FactionPresetStore.ValidateProtectedSelection([], new Dictionary<string,int>()).Length == 0, "empty selection if no protected factions");
     File.WriteAllText(legacy, "<!DOCTYPE FactionSetupPreset [<!ENTITY x SYSTEM 'file:///etc/passwd'>]><FactionSetupPreset><name>&x;</name></FactionSetupPreset>");
     Reject(() => FactionPresetStore.ReadLegacy(legacy), "DTD forbidden");
     File.WriteAllText(legacy, "<FactionSetupPreset><name>Bad</name></FactionSetupPreset>");

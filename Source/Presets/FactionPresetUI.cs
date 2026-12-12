@@ -39,7 +39,7 @@ public static class FactionPresetMenuPatch
             Action[] actions = [() => FactionPresetUI.SaveMenu(factions), () => FactionPresetUI.LoadMenu(factions), () => FactionPresetUI.DeleteMenu(factions), () => FactionPresetUI.ResetMenu(factions)];
             for (int i = 0; i < labels.Length; i++)
                 if (Widgets.ButtonText(new Rect(rect.x + i * (width + 5f), y, width, 28f), labels[i])) FactionPresetUI.Guard(actions[i]);
-            if (state.LoadedName is { } name)
+            if (state.LoadedName is { } name && state.LoadedDefNames is { } saved && saved.SequenceEqual(factions.Select(f => f.defName)))
             {
                 Text.Font = GameFont.Tiny; Text.Anchor = TextAnchor.UpperRight;
                 GUI.color = new Color(.8f, .8f, .8f);
@@ -54,9 +54,13 @@ public static class FactionPresetMenuPatch
 public static class FactionPresetDefaultPatch
 {
     public static void Prefix(bool ___initialized, out bool __state) => __state = !___initialized;
-    public static void Postfix(bool __state, List<FactionDef> ___factions)
+    public static void Postfix(Page_CreateWorldParams __instance, bool __state, List<FactionDef> ___factions)
     {
         if (!__state) return;
+        if (__instance is not RealisticPlanetMH.UI.WorldCreationPage) {
+            Log.Message("[Realistic Planet MH] Native/third-party world creation page fallback: " + __instance.GetType().FullName);
+            if (__instance.GetType() != typeof(Page_CreateWorldParams)) return;
+        }
         FactionPresetUI.Guard(() => {
             FactionPresetUI.State(___factions); // capture native defaults before loading profile
             var store = FactionPresetUI.Store();
@@ -71,6 +75,7 @@ internal static class FactionPresetUI
     {
         public readonly FactionDef[] NativeDefaults = initial.ToArray();
         public string? LoadedName;
+        public string[]? LoadedDefNames;
     }
     private static readonly ConditionalWeakTable<List<FactionDef>, PageState> States = new();
     internal static PageState State(List<FactionDef> list) => States.GetValue(list, x => new(x));
@@ -89,7 +94,13 @@ internal static class FactionPresetUI
         if (errors.Length != 0) throw new InvalidOperationException("Profile not applied: " + string.Join(", ", errors));
         var resolved = p.DefNames.Select(n => defs[n]).ToArray();
         var state = State(target);
-        target.Clear(); target.AddRange(resolved); state.LoadedName = p.Name;
+        // Native DoRow prevents removing scenario-protected factions; hidden initial rows are not editable either.
+        var protectedDefs = Find.Scenario.AllParts.Select(part => part.def.preventRemovalOfFaction).Where(d => d != null).ToHashSet();
+        var minimums = state.NativeDefaults.Where(d => !d.displayInFactionSelection || protectedDefs.Contains(d)).GroupBy(d => d.defName).ToDictionary(g => g.Key, g => g.Count(), StringComparer.Ordinal);
+        foreach (var group in target.Where(d => protectedDefs.Contains(d)).GroupBy(d => d.defName)) minimums[group.Key] = Math.Max(minimums.GetValueOrDefault(group.Key), group.Count());
+        var protectedErrors = FactionPresetStore.ValidateProtectedSelection(p.DefNames, minimums);
+        if (protectedErrors.Length != 0) throw new InvalidOperationException("Profile not applied: " + string.Join(", ", protectedErrors));
+        target.Clear(); target.AddRange(resolved); state.LoadedName = p.Name; state.LoadedDefNames = resolved.Select(f => f.defName).ToArray();
         Log.Message($"[Realistic Planet MH] Faction profile loaded: {p.Name}, {resolved.Length} entries.");
         Messages.Message($"Loaded '{p.Name}' ({target.Count(f => f.displayInFactionSelection)} factions).", MessageTypeDefOf.TaskCompletion, false);
     }

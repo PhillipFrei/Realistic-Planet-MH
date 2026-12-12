@@ -13,6 +13,11 @@ allowed = {'PlanetMod.cs','GenerationContext.cs','PlanetRules.cs','WorldPatches.
 assert {p.name for p in (root/'Source').glob('*.cs')} == allowed, 'Review new patch/source files explicitly'
 assert {p.name for p in (root/'Source/Presets').glob('*.cs')} == {'FactionPresetStore.cs','FactionPresetUI.cs'}, 'Review preset sources explicitly'
 assert 'WorldFactionsUIUtility' in (root/'Source/Presets/FactionPresetUI.cs').read_text(encoding='utf-8'), 'Native faction UI integration missing'
+# The AP09.2a UI is an attributed adaptation, not a released RP2 backend.
+ui = root/'Source/UI/WorldCreationPage.cs'
+assert {p.name for p in (root/'Source/UI').glob('*.cs')} == {'WorldCreationPage.cs'}, 'Review each UI source explicitly'
+assert all(t in ui.read_text(encoding='utf-8') for t in ('CC BY-NC-SA 4.0','Original:','Commit:','WorldCreationPage : Page_CreateWorldParams','<CanDoNext>b__20_0')), 'UI provenance or native page contract missing'
+assert 'BackendAvailable = false;' in (root/'staging/Rp2Bridge/Rp2ReleaseGate.cs').read_text(encoding='utf-8')
 # RP2-derived code remains quarantined, with required notices for every source file.
 rp2 = root/'third_party/RP2.Portable'
 assert (rp2/'LICENSE.md').exists() and (rp2/'NOTICE.md').exists(), 'RP2 license/notice missing'

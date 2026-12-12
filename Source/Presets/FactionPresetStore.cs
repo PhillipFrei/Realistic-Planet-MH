@@ -93,6 +93,11 @@ public sealed class FactionPresetStore
         return Validate(new(root.Element("name")?.Value ?? "", list.Elements("li").Select(e => e.Value).ToArray(), root.Element("description")?.Value ?? "", (long?)root.Element("savedDateTicks") ?? 0));
     }
     // Resolve every entry first. Missing/over-limit entries must never silently change the target.
+    public static string[] ValidateProtectedSelection(IEnumerable<string> names, IReadOnlyDictionary<string, int> minimums)
+    {
+        var counts = names.GroupBy(n => n, StringComparer.Ordinal).ToDictionary(g => g.Key, g => g.Count(), StringComparer.Ordinal);
+        return minimums.Where(k => counts.GetValueOrDefault(k.Key) < k.Value).Select(k => k.Key + " (protected min " + k.Value + ")").OrderBy(x => x, StringComparer.Ordinal).ToArray();
+    }
     public static string[] ValidateSelection(IEnumerable<string> names, IReadOnlyDictionary<string, int> limits)
     {
         var counts = new Dictionary<string, int>(StringComparer.Ordinal);

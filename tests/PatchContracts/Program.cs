@@ -4,6 +4,7 @@ using RimWorld;
 using RimWorld.Planet;
 using RealisticPlanetMH;
 using RealisticPlanetMH.Presets;
+using RealisticPlanetMH.UI;
 using Verse;
 
 // Optional private game runtime directory supplies transitive dependencies for registration.
@@ -71,12 +72,22 @@ var error=new Exception("injected failure");
 Check(GenerateWorldPatch.Finalizer(error,state)==error,"original exception retained");
 Check(GenerationContext.Current==null,"actual finalizer clears context");
 Check(GridPatch.TargetMethod()!=null && RootRegistrationPatch.TargetMethod()!=null,"exact overload targets resolve");
+var newPageType = typeof(WorldCreationPage);
+Check(newPageType.BaseType==typeof(Page_CreateWorldParams),"native page inheritance");
+Check(newPageType.GetMethod("DoWindowContents")!.DeclaringType==newPageType,"own renderer bypasses old base transpilers");
+Check(newPageType.GetMethod("CanDoNext",System.Reflection.BindingFlags.Instance|System.Reflection.BindingFlags.NonPublic)!.DeclaringType==typeof(Page_CreateWorldParams),"native CanDoNext retained");
+var asyncCallback = AccessTools.Method(typeof(Page_CreateWorldParams),"<CanDoNext>b__20_0");
+Check(PatchProcessor.GetOriginalInstructions(asyncCallback).Count(c=>c.Calls(AccessTools.Method(typeof(WorldGenerator),nameof(WorldGenerator.GenerateWorld))))==1,"one async generator call");
+Check(WorldCreationGenerationPatch.Current==null,"no global pending draft");
+WorldCreationGenerationPatch.Prefix(null!,out var previous);
+Check(previous==null && WorldCreationGenerationPatch.Current==null,"foreign/native fallback has no draft");
+Check(WorldCreationGenerationPatch.Finalizer(error,previous)==error && WorldCreationGenerationPatch.Current==null,"draft scope exception cleanup");
 if(args.Length>0) {
 var harmony=new Harmony("mh.realisticplanetmh.contracttests");
 try {
  harmony.PatchAll(typeof(PlanetMod).Assembly);
  var patched=harmony.GetPatchedMethods().ToArray();
- Check(patched.Length==8,"exactly eight intended patch targets");
+ Check(patched.Length==10,"exactly ten intended patch targets");
  foreach(var target in patched) Check(!new[]{"WorldGenStep_Terrain","WorldGenStep_Rivers","WorldGenStep_Lakes","BiomeDef"}.Contains(target.DeclaringType!.Name),"vanilla generation target exclusion");
 } finally { harmony.UnpatchAll("mh.realisticplanetmh.contracttests"); }
 }
