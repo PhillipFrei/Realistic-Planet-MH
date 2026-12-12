@@ -97,6 +97,13 @@ public sealed class WorldClimateComponent : WorldComponent
                 stagedLoadedPayload = pending;
             }
         }
+        else if (Scribe.mode == LoadSaveMode.PostLoadInit)
+        {
+            // Complete the original Scribe lifecycle for the nested
+            // ClimateConfiguration/HydrologyConfiguration ForceSaveAll snapshots.
+            // This does NOT make an RP2 save playable or allow resaving.
+            stagedLoadedPayload?.ExposeData();
+        }
     }
 
     public override void FinalizeInit(bool fromLoad)
