@@ -89,8 +89,20 @@ if (deepLook.Count == 0)
     throw new Exception("1.7 Scribe_Deep.Look<T>(ref T,string,...) missing for RP2 config snapshots.");
 Console.WriteLine($"PASS: {deepLook[0].FullName}");
 
-foreach (string enumType in new[] { "RimWorld.OverallRainfall", "RimWorld.OverallTemperature" })
-    RequireType(enumType);
+void RequireEnum(string fullName, params string[] names)
+{
+    var type = RequireType(fullName);
+    if (!type.IsEnum) throw new Exception($"Expected enum: {fullName}");
+    var fields = type.Fields.Where(f => f.IsLiteral).ToArray();
+    if (fields.Length != names.Length ||
+        !fields.Select(f => f.Name).SequenceEqual(names) ||
+        !fields.Select(f => Convert.ToInt32(f.Constant)).SequenceEqual(Enumerable.Range(0, names.Length)))
+        throw new Exception($"1.7 enum contract changed: {fullName}");
+    Console.WriteLine($"PASS: {fullName} names and numeric values");
+}
+RequireEnum("RimWorld.Planet.OverallRainfall", "AlmostNone", "Little", "LittleBitLess", "Normal", "LittleBitMore", "High", "VeryHigh");
+RequireEnum("RimWorld.Planet.OverallTemperature", "VeryCold", "Cold", "LittleBitColder", "Normal", "LittleBitWarmer", "Hot", "VeryHot");
+RequireEnum("Verse.LoadSaveMode", "Inactive", "Saving", "LoadingVars", "ResolvingCrossRefs", "PostLoadInit");
 
 Console.WriteLine("PASS: staged AP03.3 bridge API contract verified against the supplied 1.7 game assembly. " +
     "No method execution, Harmony patch, climate serialization or in-game test performed.");

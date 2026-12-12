@@ -9,7 +9,7 @@ var checks = new (string Type, string Method, string[] Args)[] {
  ("RimWorld.Page_CreateWorldParams", "DoWindowContents", ["UnityEngine.Rect"]),
  ("RimWorld.Planet.PlanetLayer", "ExposeData", []),
 };
-Console.WriteLine("# AP01 – API-Prüfung aus den bereitgestellten DLLs\n\nPrüfdatum: 11.12.2026. Statische Metadaten-/IL-Prüfung, kein Ingame-Test.\n");
+Console.WriteLine($"# AP01 – API-Prüfung aus den bereitgestellten DLLs\n\nPrüfdatum (UTC): {DateTime.UtcNow:yyyy-MM-dd}. Statische Metadaten-/IL-Prüfung, kein Ingame-Test.\n");
 foreach (var file in Directory.GetFiles(root, "*.dll").Order()) {
  using var a = AssemblyDefinition.ReadAssembly(file);
  Console.WriteLine($"- `{Path.GetFileName(file)}`: `{a.Name.FullName}`; SHA-256 `{Convert.ToHexStringLower(SHA256.HashData(File.ReadAllBytes(file)))}`");

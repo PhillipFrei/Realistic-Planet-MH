@@ -41,7 +41,7 @@ namespace RealisticPlanetMH.Rp2Bridge.Configuration
         public ConfigValue(
             T defaultValue,
             string name,
-            List<IConfigValue> registry = null,
+            List<IConfigValue>? registry = null,
             bool isDebugOnly = false,
             bool isFeatureToggle = false)
         {

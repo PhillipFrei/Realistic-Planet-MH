@@ -6,7 +6,7 @@
 // retain the original 15 Scribe field names, enum/default values and Scribe_Deep
 // nested config snapshots. This is still NOT in a released game assembly.
 using System;
-using RimWorld;
+using RimWorld.Planet;
 using Verse;
 using RealisticPlanetMH.Rp2Port.Astronomy;
 using RealisticPlanetMH.Rp2Port.Climate;
@@ -20,8 +20,9 @@ namespace RealisticPlanetMH.Rp2Bridge.Configuration;
 public sealed class StagedClimateBakeRecord : IExposable
 {
     public int modelVersion;
-    public ClimateConfiguration climateSettings = new();
-    public HydrologyConfiguration hydrologySettings = new();
+    // Scribe_Deep can return null during LoadingVars; PostLoadInit restores defaults.
+    public ClimateConfiguration? climateSettings = new();
+    public HydrologyConfiguration? hydrologySettings = new();
     public SeaLevel seaLevel = SeaLevel.Normal;
     public AxialTilt axialTilt = AxialTilt.Normal;
     public int subcount = 10;

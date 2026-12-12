@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using System.Diagnostics.CodeAnalysis;
 using System.Linq;
 using RealisticPlanetMH.Rp2Bridge;
 using RealisticPlanetMH.Rp2Bridge.Configuration;
@@ -10,7 +11,7 @@ using RimWorld.Planet;
 using Verse;
 
 int checks = 0;
-void Check(bool ok, string description)
+void Check([DoesNotReturnIf(false)] bool ok, string description)
 {
     if (!ok) throw new Exception($"AP03.5: {description}");
     checks++;
@@ -92,6 +93,11 @@ Near(legacyClimate.hillinessBias.CurrentValue, 0f, 0f,
     "legacy hilliness bias cleared after migration");
 Scribe_Values.Storage.Clear();
 
+Check((int)OverallRainfall.Normal == 3 && (int)OverallTemperature.Normal == 3 &&
+      Enum.GetValues<OverallRainfall>().Length == 7 && Enum.GetValues<OverallTemperature>().Length == 7,
+      "RimWorld 1.7 climate preset numeric contract");
+Check((int)LoadSaveMode.ResolvingCrossRefs == 3 && (int)LoadSaveMode.PostLoadInit == 4,
+      "RimWorld 1.7 Scribe mode numeric contract");
 var bakeRecord = new StagedClimateBakeRecord();
 var inputs = new ClimateBakeInputs(SeaLevel.EarthLike, AxialTilt.High, 7,
     1f, (int)OverallRainfall.Normal, (int)OverallTemperature.Normal,
@@ -100,7 +106,8 @@ bakeRecord.Capture(inputs, climate, hydro);
 Check(bakeRecord.modelVersion == 39 && bakeRecord.seaLevel == SeaLevel.EarthLike &&
       bakeRecord.axialTilt == AxialTilt.High && bakeRecord.riverDensity == 1.25f,
       "original 15 bake-bakeRecord fields captured");
-Check(bakeRecord.climateSettings.ForceSaveAll && bakeRecord.hydrologySettings.ForceSaveAll,
+Check(bakeRecord.climateSettings is not null && bakeRecord.hydrologySettings is not null &&
+      bakeRecord.climateSettings.ForceSaveAll && bakeRecord.hydrologySettings.ForceSaveAll,
       "bake bakeRecord forces complete config snapshots");
 float snap = bakeRecord.climateSettings.circHeatWarmHpaPerC.CurrentValue;
 climate.circHeatWarmHpaPerC.CurrentValue = 0.25f;
@@ -148,6 +155,7 @@ restored.ExposeData();
 Scribe.mode = LoadSaveMode.PostLoadInit;
 restored.ExposeData(); // Real RimWorld Scribe lifecycle restores ForceSaveAll here.
 Check(restored.bakeRecord is not null &&
+      restored.bakeRecord.climateSettings is not null && restored.bakeRecord.hydrologySettings is not null &&
       restored.bakeRecord.climateSettings.manualPolarTemp.CurrentValue == -29.5f &&
       restored.bakeRecord.hydrologySettings.LakeConversionEnabled.CurrentValue,
       "Scribe_Deep nested climate/hydrology config roundtrip");
@@ -174,6 +182,39 @@ Scribe_Values.Storage["seasonalAmp_q_z"] = (string)Scribe_Values.Storage["season
 Scribe_Values.Storage.Clear();
 Scribe.mode = LoadSaveMode.Saving;
 payload.ExposeData();
+
+// A missing deep Scribe node may temporarily deserialize as null. Preserve
+// the original default recovery at PostLoadInit, rather than suppressing null warnings.
+var knownGoodStorage = Scribe_Values.Storage.ToArray();
+foreach (string key in Scribe_Values.Storage.Keys.Where(k =>
+    k.StartsWith("bakeRecord/climateSettings/", StringComparison.Ordinal) ||
+    k.StartsWith("bakeRecord/hydrologySettings/", StringComparison.Ordinal)).ToArray())
+    Scribe_Values.Storage.Remove(key);
+var missingSnapshots = new StagedClimateSavePayload();
+Scribe.mode = LoadSaveMode.LoadingVars;
+missingSnapshots.ExposeData();
+Check(missingSnapshots.bakeRecord is not null &&
+      missingSnapshots.bakeRecord.climateSettings is null && missingSnapshots.bakeRecord.hydrologySettings is null,
+      "absent deep settings are represented as null during LoadingVars");
+Scribe.mode = LoadSaveMode.PostLoadInit;
+missingSnapshots.ExposeData();
+Check(missingSnapshots.bakeRecord?.climateSettings is { ForceSaveAll: true } &&
+      missingSnapshots.bakeRecord.hydrologySettings is { ForceSaveAll: true },
+      "PostLoadInit restores missing deep settings with ForceSaveAll");
+foreach (string key in Scribe_Values.Storage.Keys.Where(k =>
+    k.StartsWith("bakeRecord/", StringComparison.Ordinal)).ToArray())
+    Scribe_Values.Storage.Remove(key);
+var missingRecord = new StagedClimateSavePayload();
+Scribe.mode = LoadSaveMode.LoadingVars;
+missingRecord.ExposeData();
+Check(missingRecord.bakeRecord is null, "absent bake record stays null");
+Throws<InvalidDataException>(() => missingRecord.DecodeDetached(2),
+    "missing bake record cannot be decoded as playable climate");
+Scribe.mode = LoadSaveMode.Saving;
+Throws<InvalidOperationException>(missingRecord.ExposeData,
+    "missing bake record cannot be saved as verified RP2 data");
+Scribe_Values.Storage.Clear();
+foreach (var entry in knownGoodStorage) Scribe_Values.Storage.Add(entry.Key, entry.Value);
 
 var world = new World();
 Scribe_Values.Storage["mhClimateSchema"] = 1;
