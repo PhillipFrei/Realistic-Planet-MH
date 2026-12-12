@@ -33,7 +33,7 @@ void RequireMember(TypeDefinition type, string name)
 }
 
 // Check exact method contracts used by the new game-facing bridge.
-var wc = RequireType("Verse.WorldComponent");
+var wc = RequireType("RimWorld.Planet.WorldComponent");
 RequireMethod(wc, ".ctor", "RimWorld.Planet.World");
 RequireMethod(wc, "ExposeData");
 RequireMethod(wc, "FinalizeInit", "System.Boolean");
@@ -44,8 +44,8 @@ RequireMember(world, "grid");
 
 var grid = RequireType("RimWorld.Planet.WorldGrid");
 RequireMember(grid, "Surface");
-var longLat = RequireMethod(grid, "LongLatOf", "System.Int32");
-var center = RequireMethod(grid, "GetTileCenter", "System.Int32");
+var longLat = RequireMethod(layer, "LongLatOf", "System.Int32");
+var center = RequireMethod(layer, "GetTileCenter", "System.Int32");
 if (longLat.ReturnType.FullName != "UnityEngine.Vector2" ||
     center.ReturnType.FullName != "UnityEngine.Vector3")
     throw new Exception($"1.7 coordinate type changed: {longLat.ReturnType.FullName}/{center.ReturnType.FullName}");
