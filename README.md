@@ -33,6 +33,10 @@ Bei einer nicht passenden API deaktiviert der Mod seine Patches und protokollier
 
 Die AP02-Quelldatei `Source/ClimateModes/WorldClimateMode.cs` enthält nur den **gesperrten** Modusvertrag. Der RP2-Modus ist noch nicht verfügbar; das Einstellungsmenü zeigt ihn nicht an. Es wurde bislang kein fremder RP2-Code übernommen. `main` und der bestehende installierte Mod bleiben unverändert.
 
+## AP 03.1 – Isolierte RP2-Quellportierung (nur Entwicklungsstand)
+
+[Portierungsbericht](docs/AP03_ERSTE_RP2_PORTIERUNG.md): erste RP2-Astronomiebausteine (Achsneigung, Jahresmittel-Insolation, Sonnenwende und Polarnacht) unter `third_party/RP2.Portable/` mit Original-Lizenz/Attribution und öffentlichen .NET-10-Tests. Diese Bibliothek ist **nicht im aktuellen Mod integriert**, der RP2-Klimamodus bleibt gesperrt. Weder vollständiger RP2-WorldGen noch Ingame-Abnahme wird hierdurch behauptet.
+
 ## Entwicklung
 
 [Privater Build](docs/BUILD.md), [API-Nachweis](docs/AP01_API_VERIFIED.md), [Kompatibilität](docs/AP06_KOMPATIBILITAET.md), [Vanilla-Grenzen](docs/AP04_VANILLA.md).
