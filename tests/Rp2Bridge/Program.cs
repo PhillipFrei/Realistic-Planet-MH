@@ -52,6 +52,8 @@ Scribe.mode = LoadSaveMode.LoadingVars;
 loaded.ExposeData();
 loaded.FinalizeInit(true);
 Check(!loaded.UnsupportedRp2Payload && loaded.SchemaVersion == 1, "read metadata round trip");
+Throws<InvalidOperationException>(() => loaded.SetModeForNewWorld(WorldClimateComponent.VanillaMode),
+    "loaded world cannot silently reset its climate mode");
 
 Scribe_Values.Storage.Clear(); // Legacy MH 0.1.0 world: no RP2 header at all.
 var legacy = new WorldClimateComponent(world);
@@ -60,6 +62,8 @@ legacy.ExposeData();
 legacy.FinalizeInit(true);
 Check(legacy.SchemaVersion == 0 && legacy.ClimateModeCode == 0 && 
       !legacy.UnsupportedRp2Payload, "missing header safely identifies legacy Vanilla");
+Throws<InvalidOperationException>(() => legacy.SetModeForNewWorld(WorldClimateComponent.VanillaMode),
+    "legacy saved world must retain its per-world mode");
 
 Scribe_Values.Storage["mhClimateSchema"] = 1;
 Scribe_Values.Storage["mhClimateMode"] = 1;
