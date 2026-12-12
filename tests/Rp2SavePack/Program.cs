@@ -145,22 +145,22 @@ Throws<ArgumentException>(() => ClimateGeographyHash.Compute(tiles, new[] {1f}),
     "reject wrong-size exact elevation array");
 var climateInput = new Dictionary<string, string> { ["circHeatWarmHpaPerC"] = "2.5", ["grpMonsoon"] = "1" };
 var hydroInput = new Dictionary<string, string> { ["referenceRainfallMm"] = "1000" };
-var record = new ClimateBakeRecord();
-record.Capture(new ClimateBakeInputs(SeaLevel.EarthLike, AxialTilt.High, 7, 1f, 2, 1,
+var bakeRecord = new ClimateBakeRecord();
+bakeRecord.Capture(new ClimateBakeInputs(SeaLevel.EarthLike, AxialTilt.High, 7, 1f, 2, 1,
     1.5f, 549160862, 1200, "Generation", EarthHeightmap: true),
     climateInput, hydroInput);
-Check(record.ModelVersion == 39 && record.Subcount == 7 &&
-      record.SeaLevel == SeaLevel.EarthLike && record.AxialTilt == AxialTilt.High,
+Check(bakeRecord.ModelVersion == 39 && bakeRecord.Subcount == 7 &&
+      bakeRecord.SeaLevel == SeaLevel.EarthLike && bakeRecord.AxialTilt == AxialTilt.High,
       "bake inputs and original model version");
-Check(record.InputHash == 549160862 && record.BakedAtTick == 1200 &&
-      record.Coverage == 1f && record.RiverDensity == 1.5f && record.EarthHeightmap,
-      "bake record scalar capture");
+Check(bakeRecord.InputHash == 549160862 && bakeRecord.BakedAtTick == 1200 &&
+      bakeRecord.Coverage == 1f && bakeRecord.RiverDensity == 1.5f && bakeRecord.EarthHeightmap,
+      "bake bakeRecord scalar capture");
 climateInput["grpMonsoon"] = "0";
-Check(record.ClimateSettings["grpMonsoon"] == "1", "original deep-copy settings semantics");
+Check(bakeRecord.ClimateSettings["grpMonsoon"] == "1", "original deep-copy settings semantics");
 Throws<ArgumentOutOfRangeException>(() =>
-    record.Capture(new ClimateBakeInputs(SeaLevel.Normal, AxialTilt.Normal, 7, 0f, 0, 0, 1f, 0, 0),
-        climateInput, hydroInput), "invalid coverage cannot replace existing baked record");
-Check(record.Coverage == 1f, "failed record capture remains unchanged");
+    bakeRecord.Capture(new ClimateBakeInputs(SeaLevel.Normal, AxialTilt.Normal, 7, 0f, 0, 0, 1f, 0, 0),
+        climateInput, hydroInput), "invalid coverage cannot replace existing baked bakeRecord");
+Check(bakeRecord.Coverage == 1f, "failed bakeRecord capture remains unchanged");
 Check(ClimateBakeRecord.CurrentModelVersion == 39, "RP2 model current pinned to 39");
 
-Console.WriteLine($"PASS: {checks} AP03.4 climate-pack/record codec checks. No actual RimWorld Scribe or Ingame tests.");
+Console.WriteLine($"PASS: {checks} AP03.4 climate-pack/bakeRecord codec checks. No actual RimWorld Scribe or Ingame tests.");
