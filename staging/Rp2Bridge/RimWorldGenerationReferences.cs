@@ -52,6 +52,30 @@ public sealed class RimWorldGenerationReferences : IWorldGenerationReferences
     }
 
     /// <summary>
+    /// Connects the three AP03.3 layers: a real per-world WorldComponent,
+    /// that world's root surface and the portable generation container.
+    /// No Find.World or implicit registration is performed.
+    /// </summary>
+    public static RimWorldGenerationReferences FromWorld(
+        World world,
+        WorldClimateComponent component,
+        PlanetLayer layer,
+        ModuleBase elevationNoise,
+        object climateConfig,
+        object hydroConfig,
+        object features,
+        bool tier2Hydrology)
+    {
+        ArgumentNullException.ThrowIfNull(world);
+        ArgumentNullException.ThrowIfNull(component);
+        if (!component.BelongsTo(world))
+            throw new InvalidOperationException("Climate WorldComponent belongs to a different world.");
+        return new RimWorldGenerationReferences(
+            world.grid, layer, elevationNoise, climateConfig, hydroConfig,
+            features, tier2Hydrology, component.GetOrCreateDetachedClimateData());
+    }
+
+    /// <summary>
     /// Prepares an isolated state and optionally copies existing Vanilla tile
     /// baselines. This method has NO game effect and is not reachable by the
     /// released MH 0.1.0 code. Any actual RP2 world-generation entry point
