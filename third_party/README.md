@@ -11,3 +11,9 @@ In AP 02 werden **keine RP2-Quelldateien, MMF-Dateien, Defs, Texturen oder DLLs 
 - Der installierbare Mod-Ordner muss `RealisticPlanetMH`, die Paket-ID `mh.realisticplanetmh` heißen. Keine gleichzeitige Aktivierung mit `koth.RealisticPlanets2`.
 
 Die Entscheidung, ob der Port als zusammengeführte CC-BY-NC-SA-4.0-Veröffentlichung oder als getrennte Komponenten mit gesonderten Notices ausgeliefert wird, ist **vor der ersten tatsächlichen RP2-Codeübernahme** abzuschließen. Bis dahin bleibt die vorhandene MH-0.1.0-Basis unter ihrer MIT-Lizenz.
+
+## AP 03.1 – Erster kontrollierter RP2-Import
+
+Unter `third_party/RP2.Portable/` liegt nun **ein kleiner adaptierter Teil** der ursprünglichen RP2-Astronomie (Achsneigung, Jahresmittel-Insolation und Sonnenwenden), als separates `net10.0`-Projekt mit eigenem `LICENSE.md`/ `NOTICE.md`. **Diese Dateien sind CC BY-NC-SA 4.0, nicht Teil der MIT-lizenzierten MH-Originalquellen.**
+
+Das bisherige `Source/RealisticPlanetMH.csproj` referenziert die Bibliothek nicht. CI prüft die Quellherkunft, das gesperrte RP2-Release-Gate und die isolierten Mathematiktests. Die ursprüngliche MMF-Fork-Implementierung, die komplette RP2-Klimapipeline und RP2-Assets sind weiterhin **nicht** importiert.
