@@ -14,7 +14,7 @@ assert {p.name for p in (root/'Source').glob('*.cs')} == allowed, 'Review new pa
 # RP2-derived code remains quarantined, with required notices for every source file.
 rp2 = root/'third_party/RP2.Portable'
 assert (rp2/'LICENSE.md').exists() and (rp2/'NOTICE.md').exists(), 'RP2 license/notice missing'
-assert 'CC BY-NC-SA 4.0' in (rp2/'LICENSE.md').read_text(encoding='utf-8'), 'Wrong RP2 license'
+assert 'Creative Commons Attribution-NonCommercial-ShareAlike 4.0 International' in (rp2/'LICENSE.md').read_text(encoding='utf-8'), 'Wrong RP2 license'
 assert (rp2/'Rp2Portable.csproj').exists(), 'Standalone RP2 portable project missing'
 ported_sources = sorted(rp2.rglob('*.cs'))
 assert len(ported_sources) == 4, 'Review each new RP2 port file explicitly'
