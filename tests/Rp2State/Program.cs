@@ -73,6 +73,8 @@ Check(data.FlowAccumulationHydrology!.All(v => v == 0f) &&
       data.RiverPresence!.All(v => v == 0f) &&
       data.WaterBodyType!.All(v => v == 0), "Tier2 zero defaults");
 Check(data.ValidateArrayLengths().Count == 0, "valid Tier2 dimensions");
+if (data.FlowDirectionHydrology is null)
+    throw new Exception("AP03.2 regression failed: missing Tier2 flow direction array");
 data.FlowDirectionHydrology[0] = 4;
 data.InitializeArrays(2, includeTier2: false);
 Check(data.FlowDirectionHydrology is null && data.RiverPresence is null &&
