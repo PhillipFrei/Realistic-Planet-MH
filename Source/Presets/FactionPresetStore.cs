@@ -4,14 +4,14 @@ using System.Xml.Linq;
 namespace RealisticPlanetMH.Presets;
 
 // Independent, versioned storage. RP2 XML is read only, never passed to global Scribe.
-public sealed record FactionPreset(string Name, string[] DefNames);
+public sealed record FactionPreset(string Name, string[] DefNames, string Description = "", long SavedDateTicks = 0);
 public sealed class FactionPresetStore
 {
     private readonly string path;
     private readonly Dictionary<string, FactionPreset> profiles = new(StringComparer.OrdinalIgnoreCase);
     public string? DefaultName { get; private set; }
-    public IReadOnlyList<FactionPreset> Profiles => profiles.Values.OrderBy(p => p.Name, StringComparer.OrdinalIgnoreCase).Select(Clone).ToArray();
-    private static FactionPreset Clone(FactionPreset p) => new(p.Name, (string[])p.DefNames.Clone());
+    public IReadOnlyList<FactionPreset> Profiles => profiles.Values.OrderByDescending(p => p.SavedDateTicks).ThenBy(p => p.Name, StringComparer.OrdinalIgnoreCase).Select(Clone).ToArray();
+    private static FactionPreset Clone(FactionPreset p) => p with { DefNames = (string[])p.DefNames.Clone() };
     public FactionPresetStore(string path)
     {
         this.path = path;
@@ -20,7 +20,7 @@ public sealed class FactionPresetStore
         if (root.Name != "MhFactionPresets" || (string?)root.Attribute("version") != "1") throw new InvalidDataException("Unsupported MH faction preset format.");
         foreach (var e in root.Elements("Preset"))
         {
-            var p = Validate(new((string?)e.Attribute("name") ?? "", e.Elements("Faction").Select(x => x.Value).ToArray()));
+            var p = Validate(new((string?)e.Attribute("name") ?? "", e.Elements("Faction").Select(x => x.Value).ToArray(), e.Element("Description")?.Value ?? "", (long?)e.Attribute("savedDateTicks") ?? 0));
             profiles.Add(p.Name, p);
         }
         DefaultName = (string?)root.Attribute("default");
@@ -38,17 +38,19 @@ public sealed class FactionPresetStore
         var name = ValidateName(p.Name);
         if (p.DefNames.Length > 10000 || p.DefNames.Any(n => string.IsNullOrWhiteSpace(n) || n.Length > 512 || n.Any(char.IsControl))) throw new InvalidDataException("Invalid faction list.");
         foreach (var n in p.DefNames) XmlConvert.VerifyXmlChars(n);
-        return new(name, (string[])p.DefNames.Clone());
+        if (p.Description.Length > 8000 || p.SavedDateTicks < 0 || p.SavedDateTicks > DateTime.MaxValue.Ticks) throw new InvalidDataException("Invalid profile metadata.");
+        XmlConvert.VerifyXmlChars(p.Description);
+        return p with { Name = name, DefNames = (string[])p.DefNames.Clone() };
     }
     public bool Contains(string name) => profiles.ContainsKey(name);
     public FactionPreset Get(string name) => Clone(profiles[name]);
-    public void Save(FactionPreset preset, bool overwrite = false)
+    public void Save(FactionPreset preset, bool overwrite = false, bool makeDefault = false)
     {
         var p = Validate(preset);
         var next = Copy();
         if (next.ContainsKey(p.Name) && !overwrite) throw new InvalidOperationException("Profile already exists.");
         next[p.Name] = p;
-        Commit(next, DefaultName != null && StringComparer.OrdinalIgnoreCase.Equals(DefaultName, p.Name) ? p.Name : DefaultName);
+        Commit(next, makeDefault || DefaultName != null && StringComparer.OrdinalIgnoreCase.Equals(DefaultName, p.Name) ? p.Name : DefaultName);
     }
     public void Rename(string oldName, string newName)
     {
@@ -70,7 +72,7 @@ public sealed class FactionPresetStore
         var root = new XElement("MhFactionPresets", new XAttribute("version", 1));
         if (defaultName != null) root.Add(new XAttribute("default", defaultName));
         foreach (var p in next.Values.OrderBy(p => p.Name, StringComparer.OrdinalIgnoreCase))
-            root.Add(new XElement("Preset", new XAttribute("name", p.Name), p.DefNames.Select(n => new XElement("Faction", n))));
+            root.Add(new XElement("Preset", new XAttribute("name", p.Name), new XAttribute("savedDateTicks", p.SavedDateTicks), new XElement("Description", p.Description), p.DefNames.Select(n => new XElement("Faction", n))));
         Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(path))!);
         var temp = path + "." + Guid.NewGuid().ToString("N") + ".tmp";
         try { new XDocument(root).Save(temp); File.Move(temp, path, true); }
@@ -88,7 +90,7 @@ public sealed class FactionPresetStore
         if (root.Name != "FactionSetupPreset") throw new InvalidDataException("Not an RP2 faction profile.");
         var list = root.Element("factionDefNames") ?? throw new InvalidDataException("Missing RP2 faction list.");
         if (list.Elements().Any(e => e.Name != "li" || e.HasElements) || list.Attribute("IsNull") != null) throw new InvalidDataException("Invalid RP2 faction list.");
-        return Validate(new(root.Element("name")?.Value ?? "", list.Elements("li").Select(e => e.Value).ToArray()));
+        return Validate(new(root.Element("name")?.Value ?? "", list.Elements("li").Select(e => e.Value).ToArray(), root.Element("description")?.Value ?? "", (long?)root.Element("savedDateTicks") ?? 0));
     }
     // Resolve every entry first. Missing/over-limit entries must never silently change the target.
     public static string[] ValidateSelection(IEnumerable<string> names, IReadOnlyDictionary<string, int> limits)
