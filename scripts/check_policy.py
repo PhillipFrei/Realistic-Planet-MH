@@ -38,4 +38,24 @@ for source in ported_sources:
     data = source.read_text(encoding='utf-8')
     assert not any(line.strip().startswith('using ' + x) for line in data.splitlines()
                    for x in ('Verse;', 'RimWorld;', 'RimWorld.Planet;', 'UnityEngine;')), f'Game dependency in {source}'
-print('PASS: repository binary exclusion, package identity, source inventory, RP2 attribution and release gate')
+# AP03.3: game-facing bridge must remain a staging project, never a shipped
+# source file or Harmony patch in the released MH 0.1.0 assembly.
+bridge = root/'staging/Rp2Bridge'
+allowed_bridge_sources = {
+    'Rp2ReleaseGate.cs',
+    'WorldClimateComponent.cs',
+    'WorldTileReader.cs',
+    'RimWorldGenerationReferences.cs',
+}
+assert {p.name for p in bridge.glob('*.cs')} == allowed_bridge_sources, 'Review each bridge source explicitly'
+assert (bridge/'Rp2Bridge.csproj').exists(), 'Missing RP2 bridge project'
+bridge_project = (bridge/'Rp2Bridge.csproj').read_text(encoding='utf-8')
+assert 'GameRefs' in bridge_project and 'UseGameStubs' in bridge_project, 'Missing game/stub reference split'
+assert 'RP2.Portable' in bridge_project, 'Portable data library not referenced in bridge'
+assert not any(x in game_project for x in ('Rp2Bridge', 'staging/', 'BridgeStubs')), 'Bridge included in released MH'
+assert 'BackendAvailable = false;' in (bridge/'Rp2ReleaseGate.cs').read_text(encoding='utf-8'), 'AP03.3 bridge must remain unreleased'
+for source in bridge.glob('*.cs'):
+    c = source.read_text(encoding='utf-8')
+    assert '[HarmonyPatch' not in c and 'PatchAll(' not in c, f'Unexpected Harmony patch in staged bridge: {source}'
+assert (root/'tests/BridgeStubs/GameApiStubs.cs').exists(), 'Missing stub-only reference declarations'
+print('PASS: source policy, RP2 provenance, staged 1.7 adapter isolation and release gates')
