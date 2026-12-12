@@ -16,4 +16,5 @@ jobs:
       - run: python scripts/check_policy.py
       - run: dotnet run --project tests/Rules -c Release
       - run: dotnet run --project tests/Rp2Portable -c Release
+      - run: dotnet run --project tests/Rp2State -c Release
       # No public game-DLL upload. Full build/API/Harmony tests run privately per docs/BUILD.md.
