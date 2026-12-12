@@ -41,6 +41,10 @@ Die AP02-Quelldatei `Source/ClimateModes/WorldClimateMode.cs` enthält nur den *
 
 [Portierungsbericht AP03.2](docs/AP03_2_CLIMATE_STATE.md): RP2-`ClimateData` (135 Original-Arrayfelder, Tier1/Tier2, Windwerte und Diagnosen) und `WorldGenerationState` (Phasen/Adaptervertrag) sind als **noch nicht mit RimWorld verknüpfte** .NET-10-Quellen unter `third_party/RP2.Portable/` vorbereitet. Öffentliche Regressionstests: `tests/Rp2State`. Eine funktionsfähige RP2-Generierung, ClimatePack/Scribe-Speicherung und ein 1.7-Ingame-Test sind **nicht** Bestandteil dieses Schrittes.
 
+## AP 03.3 – RimWorld-1.7-Anbindung im Staging
+
+[Implementierungsbericht](docs/AP03_3_RIMWORLD_1_7_BRIDGE.md): Getrennter `staging/Rp2Bridge/`-Build mit `RimWorld.Planet.WorldComponent`, Welt-Tile-Lesebrücke und `WorldGenerationState`-Adapter. Die verwendeten Schnittstellen wurden aus der hochgeladenen **echten** 1.7-Assembly-CSharp-DLL geprüft; Stub-Tests laufen separat in GitHub CI. **Noch nicht** in die spielbare MH-0.1.0-DLL eingebunden, **kein** vollwertiger Klimapayload-/Savegame-Serializer und **kein** Ingame-Test. Das RP2-Backend bleibt gesperrt.
+
 ## Entwicklung
 
 [Privater Build](docs/BUILD.md), [API-Nachweis](docs/AP01_API_VERIFIED.md), [Kompatibilität](docs/AP06_KOMPATIBILITAET.md), [Vanilla-Grenzen](docs/AP04_VANILLA.md).
