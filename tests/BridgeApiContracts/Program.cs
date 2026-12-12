@@ -44,15 +44,17 @@ RequireMember(world, "grid");
 
 var grid = RequireType("RimWorld.Planet.WorldGrid");
 RequireMember(grid, "Surface");
+var layer = RequireType("RimWorld.Planet.PlanetLayer");
+RequireMember(layer, "Tiles");
+RequireMember(layer, "TilesCount");
+var surface = RequireType("RimWorld.SurfaceLayer");
+if (surface.BaseType?.FullName != layer.FullName)
+    throw new Exception("SurfaceLayer must inherit PlanetLayer");
 var longLat = RequireMethod(layer, "LongLatOf", "System.Int32");
 var center = RequireMethod(layer, "GetTileCenter", "System.Int32");
 if (longLat.ReturnType.FullName != "UnityEngine.Vector2" ||
     center.ReturnType.FullName != "UnityEngine.Vector3")
     throw new Exception($"1.7 coordinate type changed: {longLat.ReturnType.FullName}/{center.ReturnType.FullName}");
-
-var layer = RequireType("RimWorld.Planet.PlanetLayer");
-RequireMember(layer, "Tiles");
-RequireMember(layer, "TilesCount");
 var tile = RequireType("RimWorld.Planet.Tile");
 foreach (string member in new[] { "elevation", "temperature", "rainfall", "swampiness" })
     RequireMember(tile, member);
@@ -60,18 +62,18 @@ foreach (string member in new[] { "elevation", "temperature", "rainfall", "swamp
 var scribe = RequireType("Verse.Scribe");
 RequireMember(scribe, "mode");
 var scribeValues = RequireType("Verse.Scribe_Values");
-foreach (var fieldType in new[] { "System.Int32", "System.Boolean" })
-{
-    string byref = fieldType + "&";
-    var candidates = scribeValues.Methods.Where(m => m.Name == "Look" &&
-        m.Parameters.Count >= 3 &&
-        m.Parameters[0].ParameterType.FullName == byref &&
-        m.Parameters[1].ParameterType.FullName == "System.String" &&
-        m.Parameters[2].ParameterType.FullName == fieldType).ToList();
-    if (candidates.Count == 0)
-        throw new Exception($"1.7 Scribe_Values.Look(ref {fieldType}, string, {fieldType} [optional...]) missing");
-    Console.WriteLine($"PASS: {candidates[0].FullName}");
-}
+// RW 1.7 uses a generic Look<T>(ref T, string, T, bool); both int and bool
+// calls bind to this method. Do not look for nonexistent int/bool-specific overloads.
+var look = scribeValues.Methods.SingleOrDefault(m => m.Name == "Look" &&
+    m.HasGenericParameters && m.Parameters.Count == 4 &&
+    m.Parameters[0].ParameterType is ByReferenceType br &&
+    br.ElementType is GenericParameter &&
+    m.Parameters[1].ParameterType.FullName == "System.String" &&
+    m.Parameters[2].ParameterType is GenericParameter &&
+    m.Parameters[3].ParameterType.FullName == "System.Boolean");
+if (look is null)
+    throw new Exception("1.7 Scribe_Values.Look<T>(ref T,string,T,bool) missing");
+Console.WriteLine($"PASS: {look.FullName}");
 RequireType("Verse.LoadSaveMode");
 RequireType("Verse.Noise.ModuleBase");
 
