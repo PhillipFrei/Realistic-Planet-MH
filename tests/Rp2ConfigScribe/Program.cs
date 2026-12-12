@@ -92,6 +92,11 @@ Near(legacyClimate.hillinessBias.CurrentValue, 0f, 0f,
     "legacy hilliness bias cleared after migration");
 Scribe_Values.Storage.Clear();
 
+Check((int)OverallRainfall.Normal == 3 && (int)OverallTemperature.Normal == 3 &&
+      Enum.GetValues<OverallRainfall>().Length == 7 && Enum.GetValues<OverallTemperature>().Length == 7,
+      "RimWorld 1.7 climate preset numeric contract");
+Check((int)LoadSaveMode.ResolvingCrossRefs == 3 && (int)LoadSaveMode.PostLoadInit == 4,
+      "RimWorld 1.7 Scribe mode numeric contract");
 var bakeRecord = new StagedClimateBakeRecord();
 var inputs = new ClimateBakeInputs(SeaLevel.EarthLike, AxialTilt.High, 7,
     1f, (int)OverallRainfall.Normal, (int)OverallTemperature.Normal,
