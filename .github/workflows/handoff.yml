@@ -14,7 +14,7 @@ jobs:
           fetch-depth: 0
       - run: |
           git archive --format=zip --output=RP_MH_AP03_5_GitHub_Quellstand.zip 84181c9ddcc0a48d49ffc38b37cc79be96dbd0d7
-          test $(unzip -Z1 RP_MH_AP03_5_GitHub_Quellstand.zip | wc -l) -eq 79
+          python3 -c "import zipfile; z=zipfile.ZipFile('RP_MH_AP03_5_GitHub_Quellstand.zip'); files=[x for x in z.namelist() if not x.endswith('/')]; print('Snapshot files:',len(files)); assert len(files)==79"
       - uses: actions/upload-artifact@v4
         with:
           name: AP03-5-Quellstand-84181c9d
