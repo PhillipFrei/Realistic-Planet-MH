@@ -79,7 +79,7 @@ public sealed class StagedClimateSavePayload : IExposable
         if (Scribe.mode == LoadSaveMode.LoadingVars)
             encodedFields = new Dictionary<string, string>(StringComparer.Ordinal);
         if (Scribe.mode == LoadSaveMode.LoadingVars && climateFormat != ClimateGameplayPack.FormatVersion)
-            throw new InvalidDataException("RP2 legacy-v1 climate saves are not supported by this staged v2 adapter.");
+            return; // Cannot decode legacy v1; WorldComponent keeps it blocked, not silently migrated.
 
         // Original RP2 writes a _z key, with old noncompressed label fallback.
         // Scribe owns XML; these separate string entries carry identical Base64.
