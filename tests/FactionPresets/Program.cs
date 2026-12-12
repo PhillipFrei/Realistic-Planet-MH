@@ -38,6 +38,17 @@ try {
     var imported = FactionPresetStore.ReadLegacy(legacy); store.Save(imported);
     Check(new FactionPresetStore(path).Get("Original").DefNames.SequenceEqual(new[]{"Tribe","Spacer","Tribe"}), "RP2 XML import order and duplicates");
     Check(SHA256.HashData(File.ReadAllBytes(legacy)).SequenceEqual(hash), "original bytes unchanged");
+    Check(imported.Description == "old" && imported.SavedDateTicks == 123, "RP2 metadata import");
+    Check(new FactionPresetStore(path).Get("Original").Description == "old", "imported description persisted");
+    store.Save(new("New default", ["Tribe"], "Line 1\nLine 2", 456), makeDefault: true);
+    var reloaded = new FactionPresetStore(path);
+    Check(reloaded.DefaultName == "New default" && reloaded.Get("New default").SavedDateTicks == 456, "save and default atomic roundtrip");
+    Check(reloaded.Get("New default").Description == "Line 1\nLine 2", "multiline description roundtrip");
+    Check(reloaded.Profiles[0].Name == "New default", "newest first ordering");
+    var old = Path.Combine(dir, "old.xml");
+    File.WriteAllText(old, "<MhFactionPresets version='1'><Preset name='v1'><Faction>Tribe</Faction></Preset></MhFactionPresets>");
+    Check(new FactionPresetStore(old).Get("v1").Description == "", "0.1.1 backward compatibility");
+    Reject(() => store.Save(new("Invalid ticks", [], "", -1)), "invalid timestamp rejected");
     var limits = new Dictionary<string,int>{{"Tribe",2},{"Spacer",1}};
     Check(FactionPresetStore.ValidateSelection(imported.DefNames, limits).Length == 0, "valid selection");
     Check(FactionPresetStore.ValidateSelection(["Tribe","Missing","Spacer","Spacer"], limits).Length == 2, "missing defs and over-limit copies reported");
