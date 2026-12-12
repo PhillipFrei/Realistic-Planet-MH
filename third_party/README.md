@@ -17,3 +17,8 @@ Die Entscheidung, ob der Port als zusammengeführte CC-BY-NC-SA-4.0-Veröffentli
 Unter `third_party/RP2.Portable/` liegt nun **ein kleiner adaptierter Teil** der ursprünglichen RP2-Astronomie (Achsneigung, Jahresmittel-Insolation und Sonnenwenden), als separates `net10.0`-Projekt mit eigenem `LICENSE.md`/ `NOTICE.md`. **Diese Dateien sind CC BY-NC-SA 4.0, nicht Teil der MIT-lizenzierten MH-Originalquellen.**
 
 Das bisherige `Source/RealisticPlanetMH.csproj` referenziert die Bibliothek nicht. CI prüft die Quellherkunft, das gesperrte RP2-Release-Gate und die isolierten Mathematiktests. Die ursprüngliche MMF-Fork-Implementierung, die komplette RP2-Klimapipeline und RP2-Assets sind weiterhin **nicht** importiert.
+
+## AP 03.3 – Private Game-Boundary
+
+`staging/Rp2Bridge/` enthält den neu geschriebenen **RimWorld-1.7-Spieladapter** für den CC-BY-NC-SA-4.0-RP2-Datenkern. Der Adapter ist **nicht** Teil von `Source/RealisticPlanetMH.csproj` und wird deshalb derzeit nicht ausgeliefert. Er liest Original-Tiles nur, bindet `WorldComponent`-Metadaten und portable Daten an dieselbe Welt und hält das RP2-Backend auf `false`. Ein Saveheader persistiert **keine** Klima-Arrays. Build und Fake-World-Tests stehen in [AP03.3](../docs/AP03_3_RIMWORLD_1_7_BRIDGE.md). Keine Urheberrechtshinweise der RP2-Kernquellen entfernt.
+
