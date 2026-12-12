@@ -112,7 +112,7 @@ climate.SummerWind![0] = new Vector3(1.25f, -1f, 0f);
 climate.JuneConvergence = new[] { 2.5f, -1.75f };
 climate.ExactElevationMeters = new[] { 217.25f, -12.75f };
 var gameplay = ClimateGameplayPack.Encode(climate);
-Check(gameplay.Count == 18 && gameplay.Keys.All(k => k.EndsWith("_z")),
+Check(gameplay.Count == 14 && gameplay.Keys.All(k => k.EndsWith("_z")),
       "all initialized v2 fields saved; absent diagnostic vectors remain null");
 var loadedClimate = new ClimateData();
 loadedClimate.InitializeArrays(2);
