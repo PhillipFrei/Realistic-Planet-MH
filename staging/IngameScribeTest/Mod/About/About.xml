@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ModMetaData>
+  <name>Realistic Planet MH - Scribe Test 0.1.0</name>
+  <author>MH</author>
+  <packageId>mh.realisticplanetmh.scribetest</packageId>
+  <supportedVersions><li>1.7</li></supportedVersions>
+  <incompatibleWith><li>mh.realisticplanetmh</li><li>koth.realisticplanets2</li></incompatibleWith>
+  <description>Privater AP03.7-Diagnosemod. Nur neue, entbehrliche Testwelten verwenden. Automatischer Test synthetischer RP2-v2-Scribe-Daten beim Speichern und Laden. Kein RP2-Weltgenerator, keine Terrain- oder Gameplay-Patches. RP2 bleibt gesperrt. Log-Praefix: [RPMH-ScribeTest 0.1.0]. RP2-Portierung: Kothliim, CC BY-NC-SA 4.0, siehe Lizenz und NOTICE.</description>
+</ModMetaData>
