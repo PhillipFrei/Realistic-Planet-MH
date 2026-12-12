@@ -32,19 +32,21 @@ namespace RimWorld.Planet
         public float elevation, temperature, rainfall, swampiness;
     }
 
-    public sealed class PlanetLayer
+    public class PlanetLayer
     {
         public List<Tile> Tiles { get; set; } = new();
         public int TilesCount => Tiles.Count;
+        public List<UnityEngine.Vector2> LatLon { get; } = new();
+        public List<UnityEngine.Vector3> Centers { get; } = new();
+        // Confirmed by the uploaded RimWorld 1.7 Assembly-CSharp metadata:
+        // PlanetLayer accepts int here; WorldGrid does NOT.
+        public UnityEngine.Vector2 LongLatOf(int tile) => LatLon[tile];
+        public UnityEngine.Vector3 GetTileCenter(int tile) => Centers[tile];
     }
 
     public sealed class WorldGrid
     {
-        public PlanetLayer Surface { get; set; } = new();
-        public List<UnityEngine.Vector2> LatLon { get; } = new();
-        public List<UnityEngine.Vector3> Centers { get; } = new();
-        public UnityEngine.Vector2 LongLatOf(int tile) => LatLon[tile];
-        public UnityEngine.Vector3 GetTileCenter(int tile) => Centers[tile];
+        public RimWorld.SurfaceLayer Surface { get; set; } = new();
     }
 
     public sealed class World
@@ -53,22 +55,30 @@ namespace RimWorld.Planet
     }
 }
 
+namespace RimWorld
+{
+    // Game 1.7: SurfaceLayer derives from RimWorld.Planet.PlanetLayer.
+    public sealed class SurfaceLayer : RimWorld.Planet.PlanetLayer { }
+}
+
 namespace Verse.Noise
 {
     public abstract class ModuleBase { }
 }
 
-namespace Verse
+namespace RimWorld.Planet
 {
-    using RimWorld.Planet;
-
+    // Confirmed by real game 1.7 metadata: NOT Verse.WorldComponent.
     public abstract class WorldComponent
     {
         protected WorldComponent(World world) { }
         public virtual void ExposeData() { }
         public virtual void FinalizeInit(bool fromLoad) { }
     }
+}
 
+namespace Verse
+{
     public enum LoadSaveMode { Inactive = 0, Saving = 1, LoadingVars = 2, PostLoadInit = 3 }
 
     public static class Scribe
