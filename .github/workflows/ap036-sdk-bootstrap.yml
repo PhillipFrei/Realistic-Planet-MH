@@ -8,36 +8,153 @@ permissions:
 jobs:
   bootstrap:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
-    env:
-      DOTNET_INSTALL_DIR: ${{ runner.temp }}/ap036-sdk
-      NUGET_PACKAGES: ${{ runner.temp }}/ap036-nuget
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-dotnet@v4
-        with:
-          dotnet-version: '10.0.100'
-      - name: Restore public API checker dependency
+      - name: Download and verify official Linux x64 SDK
         shell: bash
         run: |
-          set -euxo pipefail
-          "$DOTNET_INSTALL_DIR/dotnet" --info
-          "$DOTNET_INSTALL_DIR/dotnet" restore tests/ApiContracts
-          "$DOTNET_INSTALL_DIR/dotnet" restore tests/BridgeApiContracts
-      - name: Pack only public SDK and Mono.Cecil cache
+          set -euo pipefail
+          echo "DOTNET_ROOT=$RUNNER_TEMP/ap036-sdk" >> "$GITHUB_ENV"
+          echo "NUGET_PACKAGES=$RUNNER_TEMP/ap036-nuget" >> "$GITHUB_ENV"
+          mkdir -p "$RUNNER_TEMP/ap036-sdk" "$RUNNER_TEMP/ap036-nuget"
+          curl -fsSL --retry 3 https://builds.dotnet.microsoft.com/dotnet/release-metadata/10.0/releases.json -o "$RUNNER_TEMP/ap036-releases.json"
+          python3 - "$RUNNER_TEMP/ap036-releases.json" > "$RUNNER_TEMP/ap036-download.txt" <<'PY'
+          import json, sys
+          data = json.load(open(sys.argv[1]))
+          for release in data["releases"]:
+              for sdk in release.get("sdks", []) + [release.get("sdk", {})]:
+                  if sdk.get("version") == "10.0.100":
+                      for f in sdk["files"]:
+                          if f.get("rid") == "linux-x64" and f["name"].endswith(".tar.gz"):
+                              print(f["url"], f["hash"])
+                              sys.exit(0)
+          sys.exit("Pinned SDK missing from official release metadata")
+          PY
+          read -r url hash < "$RUNNER_TEMP/ap036-download.txt"
+          curl -fsSL --retry 3 "$url" -o "$RUNNER_TEMP/ap036-sdk.tar.gz"
+          printf '%s  %s\n' "$hash" "$RUNNER_TEMP/ap036-sdk.tar.gz" | sha512sum -c -
+          tar -xzf "$RUNNER_TEMP/ap036-sdk.tar.gz" -C "$RUNNER_TEMP/ap036-sdk"
+      - name: Restore public Mono.Cecil dependency
         shell: bash
         run: |
-          set -euxo pipefail
+          set -euo pipefail
+          "$DOTNET_ROOT/dotnet" --info
+          "$DOTNET_ROOT/dotnet" restore tests/ApiContracts
+          "$DOTNET_ROOT/dotnet" restore tests/BridgeApiContracts
+      - name: Pack only SDK and public NuGet cache
+        id: pack
+        shell: bash
+        run: |
+          set -euo pipefail
           mkdir -p "$RUNNER_TEMP/ap036-bundle"
           tar -czf "$RUNNER_TEMP/ap036-bundle/public-toolchain.tar.gz" -C "$RUNNER_TEMP" ap036-sdk ap036-nuget
           cd "$RUNNER_TEMP/ap036-bundle"
           sha256sum public-toolchain.tar.gz > SHA256SUMS
-          split -b 40m -d -a 2 public-toolchain.tar.gz public-toolchain.part-
+          split -b 32m -d -a 2 public-toolchain.tar.gz public-toolchain.part-
           rm public-toolchain.tar.gz
+          count=$(find . -maxdepth 1 -name 'public-toolchain.part-*' | wc -l)
+          test "$count" -le 12
+          echo "count=$count" >> "$GITHUB_OUTPUT"
       - uses: actions/upload-artifact@v4
         with:
-          name: ap036-public-sdk
-          path: ${{ runner.temp }}/ap036-bundle/
+          name: ap036-sdk-manifest
+          path: ${{ runner.temp }}/ap036-bundle/SHA256SUMS
+          retention-days: 1
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        if: ${{ fromJSON(steps.pack.outputs.count) > 0 }}
+        with:
+          name: ap036-sdk-part-00
+          path: ${{ runner.temp }}/ap036-bundle/public-toolchain.part-00
+          compression-level: 0
+          retention-days: 1
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        if: ${{ fromJSON(steps.pack.outputs.count) > 1 }}
+        with:
+          name: ap036-sdk-part-01
+          path: ${{ runner.temp }}/ap036-bundle/public-toolchain.part-01
+          compression-level: 0
+          retention-days: 1
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        if: ${{ fromJSON(steps.pack.outputs.count) > 2 }}
+        with:
+          name: ap036-sdk-part-02
+          path: ${{ runner.temp }}/ap036-bundle/public-toolchain.part-02
+          compression-level: 0
+          retention-days: 1
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        if: ${{ fromJSON(steps.pack.outputs.count) > 3 }}
+        with:
+          name: ap036-sdk-part-03
+          path: ${{ runner.temp }}/ap036-bundle/public-toolchain.part-03
+          compression-level: 0
+          retention-days: 1
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        if: ${{ fromJSON(steps.pack.outputs.count) > 4 }}
+        with:
+          name: ap036-sdk-part-04
+          path: ${{ runner.temp }}/ap036-bundle/public-toolchain.part-04
+          compression-level: 0
+          retention-days: 1
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        if: ${{ fromJSON(steps.pack.outputs.count) > 5 }}
+        with:
+          name: ap036-sdk-part-05
+          path: ${{ runner.temp }}/ap036-bundle/public-toolchain.part-05
+          compression-level: 0
+          retention-days: 1
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        if: ${{ fromJSON(steps.pack.outputs.count) > 6 }}
+        with:
+          name: ap036-sdk-part-06
+          path: ${{ runner.temp }}/ap036-bundle/public-toolchain.part-06
+          compression-level: 0
+          retention-days: 1
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        if: ${{ fromJSON(steps.pack.outputs.count) > 7 }}
+        with:
+          name: ap036-sdk-part-07
+          path: ${{ runner.temp }}/ap036-bundle/public-toolchain.part-07
+          compression-level: 0
+          retention-days: 1
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        if: ${{ fromJSON(steps.pack.outputs.count) > 8 }}
+        with:
+          name: ap036-sdk-part-08
+          path: ${{ runner.temp }}/ap036-bundle/public-toolchain.part-08
+          compression-level: 0
+          retention-days: 1
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        if: ${{ fromJSON(steps.pack.outputs.count) > 9 }}
+        with:
+          name: ap036-sdk-part-09
+          path: ${{ runner.temp }}/ap036-bundle/public-toolchain.part-09
+          compression-level: 0
+          retention-days: 1
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        if: ${{ fromJSON(steps.pack.outputs.count) > 10 }}
+        with:
+          name: ap036-sdk-part-10
+          path: ${{ runner.temp }}/ap036-bundle/public-toolchain.part-10
+          compression-level: 0
+          retention-days: 1
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        if: ${{ fromJSON(steps.pack.outputs.count) > 11 }}
+        with:
+          name: ap036-sdk-part-11
+          path: ${{ runner.temp }}/ap036-bundle/public-toolchain.part-11
           compression-level: 0
           retention-days: 1
           if-no-files-found: error
