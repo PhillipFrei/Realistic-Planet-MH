@@ -1,0 +1,76 @@
+using RimWorld.Planet;
+using Verse;
+
+namespace RealisticPlanetMH.Rp2Bridge;
+
+/// <summary>
+/// Staging-only WorldComponent for climate *metadata*, NOT a ClimatePack serializer.
+/// This class is not included in the currently shipped MH mod. Never treat a
+/// version/mode marker as evidence that RP2 arrays were saved or restored.
+/// </summary>
+public sealed class WorldClimateComponent : WorldComponent
+{
+    public const int CurrentSchema = 1;
+    public const int VanillaMode = 0;
+    public const int Rp2Mode = 1;
+
+    private int schemaVersion = CurrentSchema;
+    private int climateMode = VanillaMode;
+    private bool climatePayloadPresent;
+
+    public int SchemaVersion => schemaVersion;
+    public int ClimateModeCode => climateMode;
+    public bool UnsupportedRp2Payload =>
+        climateMode != VanillaMode || climatePayloadPresent || schemaVersion > CurrentSchema;
+
+    public WorldClimateComponent(World world) : base(world) { }
+
+    /// <summary>
+    /// Stage only a Vanilla metadata header. RP2 generation/save is blocked.
+    /// The caller must not change the mode of a previously loaded world.
+    /// </summary>
+    public void SetModeForNewWorld(int requestedMode)
+    {
+        if (requestedMode != VanillaMode)
+        {
+            Rp2ReleaseGate.RequireReleased();
+            throw new InvalidOperationException("RP2 mode requires a completed climate serializer.");
+        }
+
+        if (climateMode != VanillaMode || climatePayloadPresent)
+            throw new InvalidOperationException("Existing world climate mode cannot be overwritten.");
+
+        schemaVersion = CurrentSchema;
+        climateMode = VanillaMode;
+    }
+
+    public override void ExposeData()
+    {
+        // Fail closed on saving any RP2 or unknown future payload. We have no
+        // ClimatePack/Scribe data format yet, so allowing a save would silently
+        // destroy the climate arrays when reloading.
+        if (Scribe.mode == LoadSaveMode.Saving)
+        {
+            if (UnsupportedRp2Payload)
+                throw new InvalidOperationException(
+                    "Cannot save RP2 climate metadata without a working ClimatePack serializer.");
+            schemaVersion = CurrentSchema;
+        }
+
+        base.ExposeData();
+        Scribe_Values.Look(ref schemaVersion, "mhClimateSchema", 0);
+        Scribe_Values.Look(ref climateMode, "mhClimateMode", VanillaMode);
+        Scribe_Values.Look(ref climatePayloadPresent, "mhClimatePayloadPresent", false);
+    }
+
+    public override void FinalizeInit(bool fromLoad)
+    {
+        base.FinalizeInit(fromLoad);
+        if (!fromLoad) return;
+
+        if (UnsupportedRp2Payload)
+            Log.Error(
+                "[Realistic Planet MH] Loaded climate metadata requires an RP2 serializer or a newer schema. " +
+                "This staged bridge cannot restore climate arrays. Do not generate or save an RP2 world.");
+    }
+}
