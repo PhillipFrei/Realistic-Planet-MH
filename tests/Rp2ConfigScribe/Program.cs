@@ -80,22 +80,22 @@ Check(hydroCopy.referenceRainfallMm.CurrentValue == 1000f &&
       !hydroCopy.LakeConversionEnabled.CurrentValue, "hydrology numeric reset");
 Check(!hydroCopy.HasModifications(), "hydrology back to defaults");
 
-var record = new StagedClimateBakeRecord();
+var bakeRecord = new StagedClimateBakeRecord();
 var inputs = new ClimateBakeInputs(SeaLevel.EarthLike, AxialTilt.High, 7,
     1f, (int)OverallRainfall.Normal, (int)OverallTemperature.Normal,
     1.25f, 1234567, 480, "Generation", EarthHeightmap: true);
-record.Capture(inputs, climate, hydro);
-Check(record.modelVersion == 39 && record.seaLevel == SeaLevel.EarthLike &&
-      record.axialTilt == AxialTilt.High && record.riverDensity == 1.25f,
-      "original 15 bake-record fields captured");
-Check(record.climateSettings.ForceSaveAll && record.hydrologySettings.ForceSaveAll,
-      "bake record forces complete config snapshots");
-float snap = record.climateSettings.circHeatWarmHpaPerC.CurrentValue;
+bakeRecord.Capture(inputs, climate, hydro);
+Check(bakeRecord.modelVersion == 39 && bakeRecord.seaLevel == SeaLevel.EarthLike &&
+      bakeRecord.axialTilt == AxialTilt.High && bakeRecord.riverDensity == 1.25f,
+      "original 15 bake-bakeRecord fields captured");
+Check(bakeRecord.climateSettings.ForceSaveAll && bakeRecord.hydrologySettings.ForceSaveAll,
+      "bake bakeRecord forces complete config snapshots");
+float snap = bakeRecord.climateSettings.circHeatWarmHpaPerC.CurrentValue;
 climate.circHeatWarmHpaPerC.CurrentValue = 0.25f;
-Check(record.climateSettings.circHeatWarmHpaPerC.CurrentValue == snap,
-      "record snapshot is independent of later settings changes");
+Check(bakeRecord.climateSettings.circHeatWarmHpaPerC.CurrentValue == snap,
+      "bakeRecord snapshot is independent of later settings changes");
 Throws<ArgumentOutOfRangeException>(() =>
-    record.Capture(inputs with { Coverage = 0f }, climate, hydro),
+    bakeRecord.Capture(inputs with { Coverage = 0f }, climate, hydro),
     "invalid world coverage rejected");
 
 var data = new ClimateData();
@@ -106,7 +106,7 @@ data.SummerWind[0] = new System.Numerics.Vector3(2f, -3f, 1f);
 data.ExactElevationMeters = new[] { 105.5f, -35.25f };
 data.MarkArraysReady();
 var payload = new StagedClimateSavePayload();
-payload.Capture(data, record, -29.5f, 31f, 1050f);
+payload.Capture(data, bakeRecord, -29.5f, 31f, 1050f);
 Check(payload.SavedFieldCount > 0 && payload.climateFormat == 2,
       "v2 payload captured as original packed fields");
 
@@ -121,7 +121,7 @@ Check((int)Scribe_Values.Storage["climateFormat"] == 2 &&
 Check(Scribe_Values.Storage.ContainsKey("seasonalAmp_q_z") &&
       Scribe_Values.Storage.ContainsKey("summerWind_q_z") &&
       Scribe_Values.Storage.ContainsKey("bakeRecord/modelVersion"),
-      "v2 gzip arrays and nested bake record keys persisted");
+      "v2 gzip arrays and nested bake bakeRecord keys persisted");
 Check(Scribe_Values.Storage.ContainsKey("bakeRecord/climateSettings/grpOceanReach") &&
       Scribe_Values.Storage.ContainsKey("bakeRecord/hydrologySettings/LakeConversionEnabled"),
       "full typed nested settings snapshots stored");
@@ -139,7 +139,7 @@ Check(restored.bakeRecord is not null &&
       "Scribe_Deep nested climate/hydrology config roundtrip");
 Check(restored.bakeRecord.climateSettings.ForceSaveAll &&
       restored.bakeRecord.hydrologySettings.ForceSaveAll,
-      "post-load bake record remains configured for full snapshots");
+      "post-load bake bakeRecord remains configured for full snapshots");
 var decoded = restored.DecodeDetached(2);
 Near(decoded.SeasonalAmp[0], 23.45f, .01f, "v2 seasonal amplitude saved and loaded");
 Near(decoded.Continentality[1], .3f, .01f, "v2 continentality saved and loaded");
