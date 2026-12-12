@@ -83,12 +83,15 @@ Scribe.mode = LoadSaveMode.LoadingVars;
 future.ExposeData();
 Check(future.UnsupportedRp2Payload, "future schema version fails closed");
 
-var data = new ClimateData();
-var references = new RimWorldGenerationReferences(
-    world.grid, layer, new DummyNoise(),
+Check(!component.HasTransientClimateData, "working climate not allocated for a vanilla metadata header");
+var references = RimWorldGenerationReferences.FromWorld(
+    world, component, layer, new DummyNoise(),
     new object(), new object(), new object(),
-    tier2Hydrology: false, data);
+    tier2Hydrology: false);
+Check(component.HasTransientClimateData, "WorldComponent owns lazily-created transient climate arrays");
 var state = references.PrepareDetachedState(readVanillaBaselines: true);
+Check(ReferenceEquals(state.ClimateData, component.GetOrCreateDetachedClimateData()),
+    "portable state uses the same WorldComponent-owned climate arrays");
 Check(state.CurrentPhase == GenerationPhase.Initializing && state.TileCount == 2,
       "portable phase state constructed from 1.7-shaped handles");
 Check(ReferenceEquals(state.WorldGrid, world.grid) && ReferenceEquals(state.Layer, layer)
@@ -118,6 +121,16 @@ Check(layer.Tiles[0].temperature == 11f && layer.Tiles[1].elevation == -10f,
 
 state.AdvanceToPhase(GenerationPhase.GeneratingTerrain);
 Check(state.CurrentPhase == GenerationPhase.GeneratingTerrain, "phase transitions preserved");
+Throws<InvalidOperationException>(() =>
+    RimWorldGenerationReferences.FromWorld(new World(), component, layer, new DummyNoise(),
+        new object(), new object(), new object(), false),
+    "must not bind a WorldComponent to a different world");
+Throws<InvalidOperationException>(() =>
+    RimWorldGenerationReferences.FromWorld(world, unsupported, layer, new DummyNoise(),
+        new object(), new object(), new object(), false),
+    "cannot use incomplete RP2 loaded header as live climate data");
+component.FinalizeInit(true);
+Check(!component.HasTransientClimateData, "new load discards transient climate arrays");
 Throws<InvalidOperationException>(() =>
     new RimWorldGenerationReferences(new WorldGrid(), layer, new DummyNoise(),
         new object(), new object(), new object(), false, new ClimateData()),
