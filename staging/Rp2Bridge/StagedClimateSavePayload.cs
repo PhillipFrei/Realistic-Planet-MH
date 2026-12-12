@@ -26,7 +26,7 @@ public sealed class StagedClimateSavePayload : IExposable
     public float poleMean;
     public float equatorMean;
     public float baseRain;
-    public StagedClimateBakeRecord bakeRecord = new();
+    public StagedClimateBakeRecord? bakeRecord = new();
 
     private Dictionary<string, string> encodedFields = new(StringComparer.Ordinal);
 
@@ -85,7 +85,7 @@ public sealed class StagedClimateSavePayload : IExposable
         // Scribe owns XML; these separate string entries carry identical Base64.
         foreach (string label in ClimateGameplayPack.Labels)
         {
-            string compressed = Scribe.mode == LoadSaveMode.Saving
+            string? compressed = Scribe.mode == LoadSaveMode.Saving
                 ? (encodedFields.TryGetValue(label + "_z", out var value) ? value : null)
                 : null;
             Scribe_Values.Look(ref compressed, label + "_z");
@@ -98,7 +98,7 @@ public sealed class StagedClimateSavePayload : IExposable
                 }
                 else
                 {
-                    string legacy = null;
+                    string? legacy = null;
                     Scribe_Values.Look(ref legacy, label);
                     if (!string.IsNullOrEmpty(legacy))
                         encodedFields[label] = legacy;
