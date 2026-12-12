@@ -29,7 +29,10 @@ public static class WorldTileReader
         if (data.ArraysReady)
             throw new InvalidOperationException("Refusing to overwrite an already completed climate calculation.");
 
-        // Preflight every tile first: no partial writes if a mod supplied an invalid tile.
+        // Preflight all tile values AND geometry before writing any ClimateData
+        // arrays. Geometry must be queried from PlanetLayer in RimWorld 1.7.
+        var longLats = new Vector2[n];
+        var centers = new Vector3[n];
         for (int i = 0; i < n; i++)
         {
             var tile = layer.Tiles[i] ??
@@ -37,6 +40,13 @@ public static class WorldTileReader
             if (!float.IsFinite(tile.elevation) || !float.IsFinite(tile.temperature)
                 || !float.IsFinite(tile.rainfall) || !float.IsFinite(tile.swampiness))
                 throw new InvalidOperationException($"Nonfinite vanilla tile data at {i}.");
+            Vector2 longLat = layer.LongLatOf(i);
+            Vector3 center = layer.GetTileCenter(i).normalized;
+            if (!float.IsFinite(longLat.x) || !float.IsFinite(longLat.y)
+                || !float.IsFinite(center.x) || !float.IsFinite(center.y) || !float.IsFinite(center.z))
+                throw new InvalidOperationException($"Nonfinite surface geometry at {i}.");
+            longLats[i] = longLat;
+            centers[i] = center;
         }
 
         // ClimateData.InitializeArrays() is performed by WorldGenerationState
@@ -44,11 +54,8 @@ public static class WorldTileReader
         for (int i = 0; i < n; i++)
         {
             var tile = layer.Tiles[i];
-            Vector2 longLat = layer.LongLatOf(i);
-            Vector3 center = layer.GetTileCenter(i).normalized;
-            if (!float.IsFinite(longLat.x) || !float.IsFinite(longLat.y)
-                || !float.IsFinite(center.x) || !float.IsFinite(center.y) || !float.IsFinite(center.z))
-                throw new InvalidOperationException($"Nonfinite surface geometry at {i}.");
+            Vector2 longLat = longLats[i];
+            Vector3 center = centers[i];
 
             data.Latitude[i] = MathF.Abs(longLat.y) * ToRadians;
             data.LatitudeSigned[i] = longLat.y * ToRadians;
