@@ -51,6 +51,10 @@ Die AP02-Quelldatei `Source/ClimateModes/WorldClimateMode.cs` enthält nur den *
 
 **Noch keine funktionierende RP2-Savegame-Unterstützung:** Die Original-`ClimateConfiguration`-/`HydrologyConfiguration`-Scribe-Deep-Serialisierung, der echte `WorldComponent`-Save/Load-Adapter und Ingame-Prüfungen sind offen. Keine dieser Quellen wird von der installierbaren MH-0.1.0-Spieleassembly geladen. Der RP2-Modus bleibt gesperrt.
 
+## AP 03.5 – RP2-Einstellungen und Scribe-Anbindung (Staging, nicht im Spiel)
+
+[Implementierungsbericht AP03.5](docs/AP03_5_CONFIG_SCRIBE.md): Die vollständigen originalen RP2-Konfigurationen (66 Klima- und 11 Hydrologieparameter) sind als **gamegebundene Staging-Quellen** mit `ConfigValue<T>`/`IExposable` und `Scribe_Deep` portiert. `StagedClimateSavePayload` liest die 19 originalen v2-Savefeldnamen; der vorbereitete `WorldClimateComponent` kann deren Vorhandensein feststellen, verweigert aber ausdrücklich RP2-Laufzeitfreigabe und erneutes Speichern. Tests laufen gegen eigene API-Stubs; ein echter 1.7-Ingame-Save-/Load-Test fehlt weiterhin.
+
 ## Entwicklung
 
 [Privater Build](docs/BUILD.md), [API-Nachweis](docs/AP01_API_VERIFIED.md), [Kompatibilität](docs/AP06_KOMPATIBILITAET.md), [Vanilla-Grenzen](docs/AP04_VANILLA.md).

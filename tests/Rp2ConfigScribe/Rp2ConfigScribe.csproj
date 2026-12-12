@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../staging/Rp2Bridge/Rp2Bridge.csproj"/>
+    <ProjectReference Include="../BridgeStubs/BridgeStubs.csproj"/>
+  </ItemGroup>
+  <Target Name="RequireStubBuild" BeforeTargets="ResolveReferences">
+    <Error Condition="'$(UseGameStubs)' != 'true'"
+           Text="AP03.5 tests require -p:UseGameStubs=true; never fake a game API test."/>
+  </Target>
+</Project>

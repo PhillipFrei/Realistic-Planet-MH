@@ -3,6 +3,7 @@
 // of the API the AP03.3 adapter expects. A stub build cannot verify RimWorld 1.7.
 using System;
 using System.Collections.Generic;
+using System.Linq;
 
 namespace UnityEngine
 {
@@ -24,6 +25,15 @@ namespace UnityEngine
                 return n > 0f ? new Vector3(x / n, y / n, z / n) : new Vector3(0, 0, 0);
             }
         }
+    }
+    // Minimal math signatures called by the source-level RP2 configuration port.
+    public static class Mathf
+    {
+        public static int Min(int a, int b) => Math.Min(a, b);
+        public static float Max(float a, float b) => Math.Max(a, b);
+        public static float Clamp(float value, float min, float max) => Math.Clamp(value, min, max);
+        public static bool Approximately(float a, float b) =>
+            MathF.Abs(b - a) < MathF.Max(1e-6f * MathF.Max(MathF.Abs(a), MathF.Abs(b)), 1.121039e-44f * 8f);
     }
 }
 
@@ -59,6 +69,8 @@ namespace RimWorld.Planet
 
 namespace RimWorld
 {
+    public enum OverallRainfall { VeryLow, Low, Normal, High, VeryHigh }
+    public enum OverallTemperature { VeryCold, Cold, Normal, Warm, VeryWarm }
     // Game 1.7: SurfaceLayer derives from RimWorld.Planet.PlanetLayer.
     public sealed class SurfaceLayer : RimWorld.Planet.PlanetLayer { }
 }
@@ -88,22 +100,56 @@ namespace Verse
         public static LoadSaveMode mode;
     }
 
-    // Only the two Scribe_Values overloads used by our metadata bridge.
-    // External production builds must use the actual Assembly-CSharp methods.
+    public interface IExposable
+    {
+        void ExposeData();
+    }
+
+    // Test-double storage with nested prefix paths. The actual RimWorld implementation
+    // writes XML nodes, NOT these flat dictionaries. This only tests call semantics.
     public static class Scribe_Values
     {
         public static readonly Dictionary<string, object> Storage = new();
-        public static void Look(ref int value, string label, int defaultValue = 0)
+        public static readonly List<(string Key, bool ForceSave)> Calls = new();
+        internal static string Prefix = "";
+
+        public static void Look<T>(ref T value, string label, T defaultValue = default!, bool forceSave = false)
         {
-            if (Scribe.mode == LoadSaveMode.Saving) Storage[label] = value;
+            string key = Prefix + label;
+            Calls.Add((key, forceSave));
+            if (Scribe.mode == LoadSaveMode.Saving)
+                Storage[key] = value!;
             else if (Scribe.mode == LoadSaveMode.LoadingVars)
-                value = Storage.TryGetValue(label, out object? item) ? (int)item : defaultValue;
+                value = Storage.TryGetValue(key, out object? item) ? (T)item : defaultValue;
         }
-        public static void Look(ref bool value, string label, bool defaultValue = false)
+    }
+
+    public static class Scribe_Deep
+    {
+        public static void Look<T>(ref T? value, string label, params object[] constructorArgs)
+            where T : class, IExposable, new()
         {
-            if (Scribe.mode == LoadSaveMode.Saving) Storage[label] = value;
-            else if (Scribe.mode == LoadSaveMode.LoadingVars)
-                value = Storage.TryGetValue(label, out object? item) ? (bool)item : defaultValue;
+            string oldPrefix = Scribe_Values.Prefix;
+            string prefix = oldPrefix + label + "/";
+            if (Scribe.mode == LoadSaveMode.LoadingVars)
+            {
+                if (!Scribe_Values.Storage.Keys.Any(k => k.StartsWith(prefix, StringComparison.Ordinal)))
+                {
+                    value = null;
+                    return;
+                }
+                value = new T();
+            }
+            if (value is null) return;
+            try
+            {
+                Scribe_Values.Prefix = prefix;
+                value.ExposeData();
+            }
+            finally
+            {
+                Scribe_Values.Prefix = oldPrefix;
+            }
         }
     }
 

@@ -21,12 +21,15 @@ public sealed class WorldClimateComponent : WorldComponent
     private readonly World owner;
     private ClimateData? detachedRuntimeData;
     private bool loadedFromSave;
+    private StagedClimateSavePayload? stagedLoadedPayload;
 
     public int SchemaVersion => schemaVersion;
     public int ClimateModeCode => climateMode;
     public bool UnsupportedRp2Payload =>
         climateMode != VanillaMode || climatePayloadPresent || schemaVersion > CurrentSchema || schemaVersion < 0;
     public bool HasTransientClimateData => detachedRuntimeData is not null;
+    // Read-only diagnostic of an unreleased staged v2 header, never a playable world.
+    public int StagedLoadedPackFields => stagedLoadedPayload?.SavedFieldCount ?? 0;
     public bool BelongsTo(World world) => ReferenceEquals(owner, world);
 
     public WorldClimateComponent(World world) : base(world)
@@ -82,6 +85,25 @@ public sealed class WorldClimateComponent : WorldComponent
         Scribe_Values.Look(ref schemaVersion, "mhClimateSchema", 0);
         Scribe_Values.Look(ref climateMode, "mhClimateMode", VanillaMode);
         Scribe_Values.Look(ref climatePayloadPresent, "mhClimatePayloadPresent", false);
+        if (Scribe.mode == LoadSaveMode.LoadingVars)
+        {
+            stagedLoadedPayload = null;
+            if (climateMode == Rp2Mode && climatePayloadPresent)
+            {
+                // The exact original RP2 v2 field labels are read here. We keep
+                // this header quarantined: RP2 world loading/resaving remains off.
+                var pending = new StagedClimateSavePayload();
+                pending.ExposeData();
+                stagedLoadedPayload = pending;
+            }
+        }
+        else if (Scribe.mode == LoadSaveMode.PostLoadInit)
+        {
+            // Complete the original Scribe lifecycle for the nested
+            // ClimateConfiguration/HydrologyConfiguration ForceSaveAll snapshots.
+            // This does NOT make an RP2 save playable or allow resaving.
+            stagedLoadedPayload?.ExposeData();
+        }
     }
 
     public override void FinalizeInit(bool fromLoad)

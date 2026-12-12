@@ -77,5 +77,20 @@ Console.WriteLine($"PASS: {look.FullName}");
 RequireType("Verse.LoadSaveMode");
 RequireType("Verse.Noise.ModuleBase");
 
+// AP03.5: The original RP2 ConfigValue<T> and nested bake-record snapshots
+// depend on the *real* 1.7 IExposable / Scribe_Deep generic signatures.
+var exposable = RequireType("Verse.IExposable");
+RequireMethod(exposable, "ExposeData");
+var deep = RequireType("Verse.Scribe_Deep");
+var deepLook = deep.Methods.Where(m => m.Name == "Look" && m.HasGenericParameters
+    && m.Parameters.Count >= 2 && m.Parameters[0].ParameterType is ByReferenceType
+    && m.Parameters[1].ParameterType.FullName == "System.String").ToList();
+if (deepLook.Count == 0)
+    throw new Exception("1.7 Scribe_Deep.Look<T>(ref T,string,...) missing for RP2 config snapshots.");
+Console.WriteLine($"PASS: {deepLook[0].FullName}");
+
+foreach (string enumType in new[] { "RimWorld.OverallRainfall", "RimWorld.OverallTemperature" })
+    RequireType(enumType);
+
 Console.WriteLine("PASS: staged AP03.3 bridge API contract verified against the supplied 1.7 game assembly. " +
     "No method execution, Harmony patch, climate serialization or in-game test performed.");
