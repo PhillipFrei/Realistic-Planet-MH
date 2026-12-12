@@ -15,6 +15,7 @@ jobs:
           python-version: '3.x'
       - run: python scripts/check_policy.py
       - run: dotnet run --project tests/Rules -c Release
+      - run: dotnet run --project tests/FactionPresets -c Release
       - run: dotnet run --project tests/Rp2Portable -c Release
       - run: dotnet run --project tests/Rp2State -c Release
       - run: dotnet run --project tests/Rp2Bridge -c Release -p:UseGameStubs=true
