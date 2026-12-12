@@ -6,14 +6,16 @@ using System.Collections.Generic;
 
 namespace UnityEngine
 {
-    public readonly struct Vector2(float x, float y)
+    public readonly struct Vector2
     {
-        public readonly float x = x, y = y;
+        public readonly float x, y;
+        public Vector2(float x, float y) { this.x = x; this.y = y; }
     }
 
-    public readonly struct Vector3(float x, float y, float z)
+    public readonly struct Vector3
     {
-        public readonly float x = x, y = y, z = z;
+        public readonly float x, y, z;
+        public Vector3(float x, float y, float z) { this.x = x; this.y = y; this.z = z; }
         public Vector3 normalized
         {
             get
