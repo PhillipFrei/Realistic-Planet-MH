@@ -41,7 +41,7 @@ public sealed class PlanetMod : Mod
             RegisterPatches(harmony);
             Enabled = true;
             if (Compatibility.BordersActive) Log.Message("[Realistic Planet MH] Borders of the Rim detected: MH settlement scaling disabled; 1.7 integration testing pending.");
-            Log.Message($"[Realistic Planet MH] 0.1.5 initialized against {version}. Runtime acceptance pending.");
+            Log.Message($"[Realistic Planet MH] 0.1.6 initialized against {version}. Runtime acceptance pending.");
         }
         catch (Exception e)
         {

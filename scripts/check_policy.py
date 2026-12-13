@@ -11,7 +11,7 @@ assert [x.text for x in about.findall('supportedVersions/li')] == ['1.7']
 assert not list((root/'RealisticPlanetMH').glob('**/Patches/*.xml')), 'Unexpected XML patch'
 allowed = {'PlanetMod.cs','GenerationContext.cs','PlanetRules.cs','WorldPatches.cs','SettlementPatch.cs'}
 assert {p.name for p in (root/'Source').glob('*.cs')} == allowed, 'Review new patch/source files explicitly'
-assert {p.name for p in (root/'Source/Presets').glob('*.cs')} == {'FactionPresetStore.cs','FactionPresetUI.cs','WorldPresetStore.cs','WorldPresetUI.cs'}, 'Review preset sources explicitly'
+assert {p.name for p in (root/'Source/Presets').glob('*.cs')} == {'FactionPresetStore.cs','FactionPresetUI.cs','WorldPresetStore.cs','WorldPresetUI.cs','Rp2WorldPresetArchive.cs'}, 'Review preset sources explicitly'
 assert 'WorldFactionsUIUtility' in (root/'Source/Presets/FactionPresetUI.cs').read_text(encoding='utf-8'), 'Native faction UI integration missing'
 # The AP09.2a UI is an attributed adaptation, not a released RP2 backend.
 ui = root/'Source/UI/WorldCreationPage.cs'

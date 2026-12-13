@@ -387,7 +387,7 @@ public sealed class WorldCreationPage : Page_CreateWorldParams
     private void DoWorldGenPresetButtons(float single, float width)
     {
         Widgets.Label(new Rect(0f, single, 150f, 30f), "MH.RP2.WorldPresets".Translate());
-        TooltipHandler.TipRegion(new Rect(0f, single, 150f, 30f), "Native Vanilla settings only. Original RP2 world presets and advanced settings are not yet supported.");
+        TooltipHandler.TipRegion(new Rect(0f, single, 150f, 30f), "Native profiles can be applied. RP2 originals can be inspected and archived without applying them.");
 
         // Calculate button width to fill available space (matching other buttons like "RandomizeSeed")
         float availableWidth = width - 150f; // Label takes 150f
@@ -674,7 +674,7 @@ public sealed class WorldCreationPage : Page_CreateWorldParams
         float resetX = middleStartX + middleButtonWidth + buttonGap;
         Rect resetClearRect = new Rect(resetX, y, middleButtonWidth, bottomButSize.y);
         if (Widgets.ButtonText(resetClearRect, "MH.RP2.ResetClear".Translate(), true, true, true, null))
-            Find.WindowStack.Add(new FloatMenu([new FloatMenuOption("MH.RP2.ResetAll".Translate(), () => { ResetAll(); SoundDefOf.Tick_Tiny.PlayOneShotOnCamera(null); }), new FloatMenuOption("MH.RP2.SetAsDefaultWorldPreset".Translate(), () => WorldPresetUI.Guard(WorldPresetUI.SetDefaultMenu)), new FloatMenuOption("MH.RP2.ClearDefaultWorldPreset".Translate(), () => WorldPresetUI.Guard(() => WorldPresetUI.Store().SetDefault(null)))]));
+            Find.WindowStack.Add(new FloatMenu([new FloatMenuOption("MH.RP2.ResetAll".Translate(), () => { ResetAll(); SoundDefOf.Tick_Tiny.PlayOneShotOnCamera(null); }), new FloatMenuOption("MH.RP2.SetAsDefaultWorldPreset".Translate(), () => WorldPresetUI.Guard(WorldPresetUI.SetDefaultMenu)), new FloatMenuOption("MH.RP2.ClearDefaultWorldPreset".Translate(), () => WorldPresetUI.Guard(() => WorldPresetUI.Store().SetDefault(null))), new FloatMenuOption("Rename world preset...", () => WorldPresetUI.Guard(WorldPresetUI.RenameMenu))]));
         float randomX = middleStartX + (middleButtonWidth * 2) + (buttonGap * 2);
         Rect randomRect = new Rect(randomX, y, middleButtonWidth, bottomButSize.y);
         if (Widgets.ButtonText(randomRect, "MH.RP2.Random".Translate(), true, true, true, null)) RandomizeSupported();

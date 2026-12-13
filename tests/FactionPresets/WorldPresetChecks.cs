@@ -40,6 +40,12 @@ internal static class WorldPresetChecks
         File.WriteAllText(bad, "<MhNativeWorldPresets version='2' />"); Reject(() => new WorldPresetStore(bad), "world unknown schema rejected");
         File.WriteAllText(bad, "<WorldGenPreset><subcount>10</subcount></WorldGenPreset>"); Reject(() => new WorldPresetStore(bad), "original RP2 world file cannot silently be treated as native profile");
         Check(!Directory.EnumerateFiles(Path.GetDirectoryName(path)!, "*.tmp").Any(), "world temporary file cleanup");
+        store.SetDefault("B"); store.Rename("B", "Welt neu");
+        Check(new WorldPresetStore(path).DefaultName == "Welt neu" && !store.Contains("B"), "world rename retains default");
+        store.Save(profile with { Name = "Other" });
+        Reject(() => store.Rename("Welt neu", "OTHER"), "world rename collision rejected");
+        store.Rename("Welt neu", "WELT NEU"); Check(new WorldPresetStore(path).DefaultName == "WELT NEU", "world case-only rename");
         Console.WriteLine($"PASS: {checks} native world preset checks");
+        Rp2ArchiveChecks.Run(dir);
     }
 }

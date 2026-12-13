@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.6 experimental – AP09.2b
+
+- List original RP2 world presets and inspect their XML without applying it.
+- Archive original bytes in a separate versioned MH directory; native rename retains default.
+- RP2 generator remains locked.
+
 ## 0.1.5 experimental – AP09 UI – 13.12.2026
 
 - Load original RP2 faction presets directly alongside MH presets, original files read-only.

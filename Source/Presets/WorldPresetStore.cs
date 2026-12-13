@@ -57,6 +57,14 @@ public sealed class WorldPresetStore
         if (next.ContainsKey(p.Name) && !overwrite) throw new InvalidOperationException("World preset already exists.");
         next[p.Name] = p; Commit(next, makeDefault || StringComparer.OrdinalIgnoreCase.Equals(DefaultName, p.Name) ? p.Name : DefaultName);
     }
+    public void Rename(string oldName, string newName)
+    {
+        var p = Validate(Get(oldName) with { Name = newName });
+        var next = Copy(); next.Remove(oldName);
+        if (next.ContainsKey(p.Name)) throw new InvalidOperationException("World preset already exists.");
+        next.Add(p.Name, p);
+        Commit(next, StringComparer.OrdinalIgnoreCase.Equals(DefaultName, oldName) ? p.Name : DefaultName);
+    }
     public void Delete(string name)
     {
         var next = Copy(); if (!next.Remove(name)) throw new KeyNotFoundException(name);
