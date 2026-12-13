@@ -1,0 +1,4 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup><TargetFramework>net10.0</TargetFramework><AssemblyName>MHVanillaReference</AssemblyName><EnableDefaultItems>false</EnableDefaultItems><EnableDefaultCompileItems>false</EnableDefaultCompileItems><Nullable>enable</Nullable><NuGetAudit>false</NuGetAudit><GenerateDependencyFile>false</GenerateDependencyFile><Deterministic>true</Deterministic></PropertyGroup>
+  <ItemGroup><Compile Include="WorldMetrics.cs"/><Compile Include="WorldDiagnostics.cs"/><Compile Include="ReferenceMod.cs"/><Reference Include="Assembly-CSharp;UnityStubs;Waylith;0Harmony"><HintPath>$(GameRefs)/%(Identity).dll</HintPath><Private>false</Private></Reference></ItemGroup>
+</Project>

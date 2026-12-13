@@ -1,0 +1,29 @@
+name: Vanilla+ AP05 diagnostics and comparison contracts
+on:
+  push:
+    branches: ['vanilla-plus/0.2.2']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  portable:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.x'
+      - name: Prepare explicit AP05 sources
+        run: python3 vanilla-plus/ap05/prepare.py "$RUNNER_TEMP/port"
+      - name: Regression of AP04 profile and geometry contracts
+        run: dotnet run --project vanilla-plus/ap04/Tests.csproj -c Release -p:PortSource="$RUNNER_TEMP/port"
+      - name: Synthetic metric and fingerprint tests
+        run: dotnet run --project vanilla-plus/ap05/MetricTests.csproj -c Release
+      - name: Comparison and test matrix contracts
+        working-directory: vanilla-plus/ap05
+        run: python3 -m unittest -v test_compare

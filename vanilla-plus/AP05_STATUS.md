@@ -1,0 +1,33 @@
+# AP05 – Generierungsdiagnose und Funktionstest-Vorbereitung
+
+Stand: 13.12.2026. Basis AP04 588895a475e55e659a770f730739fd511270920b. Implementierung und statische/portable Tests abgeschlossen; echte Weltgenerierung, Save/Reload, Spielerlebnis und Profilabnahme erst AP07. Keine Installationspakete in AP05. AP06 verwendet vanilla-plus/ap05/build-private.sh, nicht die alte Full-Port-Pipeline.
+
+## Umsetzung
+
+Reproduzierbares prepare.py nutzt den bytegeprüften AP04-Port und erweitert dessen explizite Compile-Liste auf 15 C#-Dateien. Keine zusätzlichen MH-Harmony-Ziele, keine RP2-Quellen oder XML-Defs. Die vorhandene GenerateWorld-Postfix protokolliert nach erfolgreichem Geometrievertrag eine strukturierte JSON-Zeile [MH AP05 WORLD]. Unscoped native Aufrufe werden separat als native-unscoped markiert. Fehler werden im bestehenden Finalizer protokolliert, Ausnahme unverändert weitergereicht. Diagnosefehler werden abgefangen und als DIAGNOSTIC FAILED gemeldet. Keine Änderung von Tilewerten, Defs, Zufallszustand oder Profilen durch Diagnose.
+
+Erfasst: Seed, Grid, Abdeckung/Winkel, Layerzahl, native Regler, initiale FactionDef-Liste, Szenarioname, Game-Assembly-Version, aktive Mod-IDs in Reihenfolge, deklarierte BiomeDef.workerClass und deren Assembly (nicht lazy Worker-Getter), tatsächlich registrierte Harmony-Owner auf Planet-Namespace/BiomeDef-Methoden, alte RP2/MMF-Assembly-Namen, Anzahl Land-/Wasserfelder (native WaterCovered, Tile-Anteile, keine Flächengewichtung), Landbiome und Hilliness-Histogramme, Min/P10/P50/P90/Max/Mittel für Elevation, Temperatur, Regen und Swampiness auf Nicht-Wasser-Tiles, nichtfinite Landwerte, ungültige Tile-Indizes, ungültige/duplizierte/Selbst-/fremde-Layer-Nachbarn, Tiles mit potentialRoads/potentialRivers (keine vollständige Straßen-/Flussgraphprüfung), Generator-/Diagnosedauer (keine Dauer bei unscoped) und geschätzter aktueller verwalteter Speicher (kein Peak/RSS).
+
+Kanonischer SHA256-Fingerabdruck in Tile-Indexreihenfolge aus Tile-ID, primärem Biom, Hilliness, WaterCovered und exakten float-Bits für Elevation, Temperatur, Regen und Swampiness, inklusive Wasser. Separater SHA256 aus sortierten Nachbar-IDs pro Tile. Unterschiede erkennbar, aber kein vollständiges World-/Save-Hashing: Sekundärbiome, Mutatoren, Koordinaten, vollständige Straßen-/Flussgraphen, Nachbarschaftssymmetrie, Siedlungen, Spielstände und Def-Eigenschaften nicht als gleich nachgewiesen. Quantile diskret mit floor((n-1)*p), kein künstlicher Zielwert. Diagnose muss für große Welten auf M3 hinsichtlich Zeit/Speicher und vollständiger Logzeilen geprüft werden. Andere Mods können Getter/Postfixe beeinflussen; Beobachtungszeitpunkt und Modkonfiguration bei Vergleich berücksichtigen.
+
+## Separates Referenzinstrument
+
+Reference.csproj kompiliert MHVanillaReference.dll aus exakt ReferenceMod.cs, WorldDiagnostics.cs, WorldMetrics.cs. Ein einziges GenerateWorld-Beobachtungsziel, keine Geometrie-/UI-/Profil- oder RP2-Hooks, keine ref-Spielargumente, kein Game-Fieldstore. AP06 kann optional eigenes Paket MHVanillaReference, packageId mh.realisticplanetmh.reference, Harmony-Abhängigkeit, ausdrückliche Inkompatibilität mit MH/RP2 erstellen. Nie zusammen mit MH aktivieren. Kein uninstrumentiertes Vanilla behaupten. Vanilla-Standardgeometrie und eine nativ angebotene Abdeckung nutzen (für 100% falls nicht nativ verfügbar erst separat geprüftes Geometrie-only-Referenzinstrument erstellen; AP03 als Grundlage, kein ungeprüfter 100%-Vergleich). Die Referenz ändert keine Coverage. 
+
+## Auswertung und AP07 Testmatrix
+
+compare.py reference.log mh.log [--reference-index N --mh-index N]: prüft Referenz-/MH-Modus, identische Settings, Grid, Coverage, Winkel, Seed, Modreihenfolge (nur eigene Instrumente ausgenommen), deklarierte Worker, Fremdpatch-Owner und Layerzahl. Vergleich der gemessenen Fingerabdrücke/Anzahlen; Ergebnis NOT_COMPARABLE, DIFFERENT oder MATCH_MEASURED_FIELDS. Letzteres bedeutet ausschließlich Übereinstimmung der gemessenen Daten, nicht identische Spielstände oder gesicherte Modkompatibilität. Exakte Spielrevision, Szenarioinhalte, Modversionen/Settings und DLCs zusätzlich manuell bestätigen. Bei fehlender/trunkierter Diagnose keine Abnahme.
+
+matrix.py log1.log log2.log --grids 5 6 7 8 9 10 11: standardmäßig drei Seeds paprika, MH-Grid-02, MH-Grid-03, 100%, Normal Regen und Temperatur. Fehlende/mehrdeutige Datensätze und Integritätsprobleme ausweisen, Mittel der pro Welt berechneten Biom- und Gebirgsanteile beschreiben, keine starren Quoten. Sonstige native Einstellungen/Szenario/Modliste identisch halten, dies wird in Matrix nicht vollständig erzwungen. Stufe 11 nicht automatisch freigeben. Zunächst Grid 7, 100%, Seed paprika; anschließend native Grid 10 mit identischer nativ verfügbarer Teilabdeckung in Referenz und MH, dann weitere 100%-Stufen und Teilabdeckungen. Große Stufen erst nach kleinerem erfolgreichen Spieltest und Speicherbewertung. Alle drei Seeds je freizugebender Stufe vor Release. Danach Fraktionen/Siedlungen, Startkarte, Save/Reload, Abbruch/erneute Generierung, Profile und reale Modliste gemäß AP01. AP07 fordert echte Player.logs an. Noch kein einziger AP05-Weltlauf nachgewiesen.
+
+## Technische Nachweise
+
+Private .NET 10.0.100 Builds gegen bereitgestellte echte 1.7 Assembly-CSharp, UnityStubs, Waylith und Harmony: Haupt- und Referenzassembly jeweils 0 Fehler/0 Warnungen. Reproduzierbarer Gesamtbuild in separatem Verzeichnis mit erneutem AP04-Regressionstest und AP05-Tests erfolgreich.
+- 59 bestehende portable Profil-/Geometrieprüfungen, 18 neue Metrik-/Hashprüfungen, 11 neue Python-Vergleichs-/Matrixprüfungen: 88 insgesamt. Alle synthetisch, kein Scribe- oder RimWorld-Spieltest.
+- 40 statische API-/IL-Prüfungen insgesamt (30 aus AP04 + 10 neu): echte Methodensignaturen, unveränderte Registrierungen, read-only WorkerClass-Ausnahme, kein Terrain-/BiomeWorker-/RP2-Code, kein RNG in Diagnose, Ausnahmeisolation, Referenzassembly ohne Geometrie/UI und Game-Fieldstores.
+- Public-CI führt portable Tests aus, keine proprietären Spiel-DLLs hochgeladen. AP04-CI vollständig erfolgreich; neuer AP05-Status separat prüfen.
+- Originalspielreferenzen, alte Profildateien und vorherige Branches unverändert.
+
+## AP06
+
+Kontrollierte Pakete der zwei getrennten Assemblies, neue About.xml, Harmony-Abhängigkeit, gegenseitige Inkompatibilität, 1.7/loadFolders, Originalattribution/Lizenz, explizite geprüfte Keyed-Übersetzung nur für Hauptmod, keine Original-RP2-/MMF-/Spiel-DLLs oder Defs/Patches. Finaler ZIP- und IL-Audit, Quellen und Testanleitung. Keine Freigabe ungeprüfter Größen; experimenteller Build für neue Wegwerfwelten. 
