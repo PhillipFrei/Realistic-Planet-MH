@@ -1,4 +1,4 @@
-// Layout and selected random-preset values adapted from RP2 by Kothliim.
+// Direct method-level port from RP2 by Kothliim; MH native lifecycle and gates retained.
 // CC BY-NC-SA 4.0; Original: Source/UI/Pages/Page_CreateWorldParamsRP.cs,
 // Source/Patches/UI/Patch_PageUtility_StitchedPages.cs, Source/Presets/WorldGen/WorldPreset.cs,
 // Source/Utilities/UI/RandomWorldParameters.cs.
@@ -10,6 +10,7 @@ using RimWorld.Planet;
 using RealisticPlanetMH.Presets;
 using UnityEngine;
 using Verse;
+using Verse.Sound;
 
 namespace RealisticPlanetMH.UI;
 
@@ -24,7 +25,9 @@ public sealed class WorldCreationPage : Page_CreateWorldParams
     private static readonly AccessTools.FieldRef<Page_CreateWorldParams, LandmarkDensity> Landmarks = AccessTools.FieldRefAccess<Page_CreateWorldParams, LandmarkDensity>("landmarkDensity");
     private static readonly AccessTools.FieldRef<Page_CreateWorldParams, List<FactionDef>> Factions = AccessTools.FieldRefAccess<Page_CreateWorldParams, List<FactionDef>>("factions");
     private bool opened;
-    private Vector2 scroll;
+    private float nextPresetCheck = float.NegativeInfinity;
+    private bool hasFactionPresets;
+    private Vector2 leftColumnScrollPos = Vector2.zero;
     private string planetName = "";
     private int grid = 7;
     internal WorldCreationSnapshot Snapshot => new(grid is >= 6 and <= 8 ? grid : 7, planetName);
@@ -49,62 +52,564 @@ public sealed class WorldCreationPage : Page_CreateWorldParams
             if (store.DefaultName is { } name) FactionPresetUI.Apply(store.Get(name), list);
         });
     }
+
     public override void DoWindowContents(Rect rect)
     {
         var font = Text.Font; var anchor = Text.Anchor; var color = GUI.color; var enabled = GUI.enabled;
-        try {
+        try
+        {
             DrawPageTitle(rect);
-            var main = GetMainRect(rect, 0f, false);
-            float w = (main.width - 20f) / 2f;
-            var left = new Rect(main.x, main.y, w, main.height);
-            var right = new Rect(left.xMax + 20f, main.y, w, main.height);
-            bool caves = ModsConfig.IsActive("m00nl1ght.geologicallandforms");
-            bool insects = ModsConfig.IsActive("oskarpotocki.vfe.insectoid2");
-            float height = 40f * (16 + (ModsConfig.OdysseyActive ? 1 : 0) + (caves ? 1 : 0) + (insects ? 1 : 0) + (ModsConfig.BiotechActive ? 1 : 0) + (!TutorSystem.TutorialMode ? 1 : 0)) + 15f;
-            float viewWidth = left.width - 24f - (height > left.height ? 16f : 0f);
-            Widgets.BeginScrollView(left, ref scroll, new Rect(0, 0, viewWidth, height), true);
-            try { DrawLeft(viewWidth, caves, insects); } finally { Widgets.EndScrollView(); }
-            DrawRight(right);
-            DrawBottom(rect);
+            Rect mainRect = GetMainRect(rect, 0f, false);
+
+            // Standard 2-column layout with 20f spacing
+            float columnWidth = (mainRect.width - 20f) / 2f;
+            Rect leftColumn = new Rect(mainRect.x, mainRect.y, columnWidth, mainRect.height);
+            Rect rightColumn = new Rect(mainRect.x + columnWidth + 20f, mainRect.y, columnWidth, mainRect.height);
+
+            // LEFT COLUMN - Parameter sliders with scrolling support
+            float contentHeight = CalculateLeftColumnHeight();
+            bool showScrollbar = contentHeight > leftColumn.height;
+            float contentPadding = 24f;
+            float viewWidth = showScrollbar ?
+                leftColumn.width - 16f - contentPadding : leftColumn.width - contentPadding;
+
+            Rect viewRect = new Rect(0f, 0f, viewWidth, contentHeight);
+            Widgets.BeginScrollView(leftColumn, ref leftColumnScrollPos, viewRect, true);
+            try { DrawLeftColumnContent(viewWidth); } finally { Widgets.EndScrollView(); }
+
+            // RIGHT COLUMN - Faction selection UI
+            // RimWorld 1.7 mainRect starts at y=45; reserve 20px for visible original profile label.
+            rightColumn.y += 20f; rightColumn.height -= 20f;
+            Rect adjustedRightColumn = new Rect(rightColumn.x, rightColumn.y, rightColumn.width - 24f, rightColumn.height);
+
+            // Pass false for isDefaultFactionCounts since preset system handles this
+            bool isDefaultFactionCounts = false;
+            WorldFactionsUIUtility.DoWindowContents(adjustedRightColumn, Factions(this), isDefaultFactionCounts);
+            DrawFactionPresetButtons(rightColumn);
+
+            // Bottom button bar
+            DoCustomBottomButtons(rect);
         } finally { Text.Font = font; Text.Anchor = anchor; GUI.color = color; GUI.enabled = enabled; }
     }
-    private void DrawLeft(float width, bool caves, bool insects)
+
+    private void DrawLeftColumnContent(float width)
     {
-        Text.Font = GameFont.Small; Text.Anchor = TextAnchor.UpperLeft;
-        float y = 0f, labelWidth = Math.Min(150f, width * .46f);
-        Rect Row(string label) {
-            Widgets.Label(new Rect(0, y, labelWidth, 30f), label);
-            var r = new Rect(labelWidth, y, width - labelWidth, 30f); y += 40f; return r;
+        Text.Font = GameFont.Small;
+        float yPos = 0f;
+
+        // Planet name
+        Widgets.Label(new Rect(0f, yPos, 150f, 30f), "MH.RP2.PlanetName".Translate());
+        Rect nameRect = new Rect(150f, yPos, width - 150f, 30f);
+        planetName = Widgets.TextField(nameRect, planetName);
+        yPos += 40f;
+
+        // Planet seed
+        Widgets.Label(new Rect(0f, yPos, 150f, 30f), "WorldSeed".Translate());
+        Rect seedRect = new Rect(150f, yPos, width - 150f, 30f);
+        Seed(this) = Widgets.TextField(seedRect, Seed(this));
+        yPos += 40f;
+
+        // Randomize row
+        Widgets.Label(new Rect(0f, yPos, 150f, 30f), "MH.RP2.Randomize".Translate());
+        float buttonWidth = (width - 150f - 10f) / 2f;
+
+        Rect randomNameRect = new Rect(150f, yPos, buttonWidth, 30f);
+        if (Widgets.ButtonText(randomNameRect, "MH.RP2.PlanetName".Translate(), true, false, true))
+        {
+            SoundDefOf.Tick_Tiny.PlayOneShotOnCamera(null);
+            planetName = NameGenerator.GenerateName(RulePackDefOf.NamerWorld);
         }
-        planetName = Widgets.TextField(Row("Planet name"), planetName);
-        Seed(this) = Widgets.TextField(Row("WorldSeed".Translate()), Seed(this));
-        var random = Row("Randomize"); float half = (random.width - 10f) / 2f;
-        if (Widgets.ButtonText(new Rect(random.x, random.y, half, 30f), "Planet name")) planetName = NameGenerator.GenerateName(RulePackDefOf.NamerWorld);
-        if (Widgets.ButtonText(new Rect(random.x + half + 10f, random.y, half, 30f), "WorldSeed".Translate())) Seed(this) = GenText.RandomSeedString();
-        grid = Mathf.RoundToInt(Widgets.HorizontalSlider(Row("Planet scale"), grid, 6f, 8f, true, grid.ToString(), null, null, 1f));
-        LockedButton(Row("PlanetCoverage".Translate()), Coverage(this).ToStringPercent(), "AP04: only full coverage is currently validated.");
-        var presets = Row("Presets"); float third = (presets.width - 10f) / 3f;
-        for (int i = 0; i < 3; i++) LockedButton(new Rect(presets.x + i * (third + 5f), presets.y, third, 28f), new[] { "Save", "Load", "Delete" }[i], "World presets: AP09.2b pending.");
-        LockedSlider(Row("Sea level"), 1f, 0f, 4f, "Vanilla", 1f);
-        Rain(this) = (OverallRainfall)EnumSlider(Row("PlanetRainfall".Translate()), (int)Rain(this));
-        Temperature(this) = (OverallTemperature)EnumSlider(Row("PlanetTemperature".Translate()), (int)Temperature(this));
-        LockedSlider(Row("Axial tilt"), 2f, 0f, 4f, "Normal (22.5°)", 1f);
-        Population(this) = (OverallPopulation)EnumSlider(Row("PlanetPopulation".Translate()), (int)Population(this));
-        if (ModsConfig.OdysseyActive) Landmarks(this) = (LandmarkDensity)EnumSlider(Row("PlanetLandmarkDensity".Translate()), (int)Landmarks(this), true);
-        LockedSlider(Row("Mountain height"), 1f, .5f, 1.5f, "100%", .05f);
-        foreach (var label in new[] { "Mountain frequency", "River density", "Ancient road density", "Faction road density" }) LockedSlider(Row(label), 1f, 0f, 2f, "100%", .05f);
-        if (caves) LockedSlider(Row("Cave systems"), 1f, 0f, 2f, "100%", .05f);
-        if (insects) LockedSlider(Row("Insect territories"), 1f, 0f, 2f, "100%", .05f);
-        if (ModsConfig.BiotechActive) pollution = Widgets.HorizontalSlider(Row("PlanetPollution".Translate()), pollution, 0f, 1f, true, pollution.ToStringPercent(), null, null, .05f);
-        if (!TutorSystem.TutorialMode) LockedButton(Row("Misc. settings"), "Edit".Translate() + "...", "AP09.3: not available yet.");
+
+        Rect randomSeedRect = new Rect(150f + buttonWidth + 10f, yPos, buttonWidth, 30f);
+        if (Widgets.ButtonText(randomSeedRect, "WorldSeed".Translate(), true, false, true))
+        {
+            SoundDefOf.Tick_Tiny.PlayOneShotOnCamera(null);
+            Seed(this) = GenText.RandomSeedString();
+        }
+
+        // Native Planet Scale
+        yPos += 40f;
+        Widgets.Label(new Rect(0f, yPos, 150f, 30f), "MH.RP2.PlanetScale".Translate());
+        Rect scaleRect = new Rect(150f, yPos, width - 150f, 30f);
+
+        // Dynamic center label shows current subdivision count
+        string scaleLabel = grid.ToString();
+
+        int newSubcount = Mathf.RoundToInt(
+            Widgets.HorizontalSlider(scaleRect, grid, 6f, 8f, true,
+                scaleLabel, null, null, 1f));
+        if (newSubcount != grid)
+        {
+            grid = newSubcount;
+        }
+        TooltipHandler.TipRegion(new Rect(0f, yPos, scaleRect.xMax, scaleRect.height), "MH.RP2.PlanetScaleTip".Translate());
+
+        // Core world parameters
+        yPos += 40f;
+        DoPlanetCoverage(yPos, width);
+
+        yPos += 40f;
+        DoWorldGenPresetButtons(yPos, width);
+
+        yPos += 40f;
+        DoSeaLevelSlider(yPos, width);
+
+        yPos += 40f;
+        DoVanillaRainfallSlider(yPos, width);
+
+        yPos += 40f;
+        DoTemperatureSlider(yPos, width);
+
+        yPos += 40f;
+        DoAxialTiltSlider(yPos, width);
+
+        yPos += 40f;
+        Rect populationRow = new Rect(0f, yPos, width, 30f);
+        bool populationLocked = ModsConfig.IsActive("thereallemon.factioncontrol");
+        if (populationLocked)
+            TooltipHandler.TipRegion(populationRow, "Faction Control detected: population editing is locked; integration verification pending (AP11).");
+        bool populationEnabled = GUI.enabled;
+        if (populationLocked)
+            GUI.enabled = false;
+        DoPopulationSlider(yPos, width);
+        GUI.enabled = populationEnabled;
+
+        // Landmarks (Odyssey DLC)
+        if (ModsConfig.OdysseyActive)
+        {
+            yPos += 40f;
+            DoLandmarksSlider(yPos, width);
+        }
+
+        yPos += 40f;
+        DoMountainHeightSlider(yPos, width);
+        yPos += 40f;
+        DoMountainFrequencySlider(yPos, width);
+
+        // Densities. Worldbuilder's copies of these three are unpatched while RP2 is loaded.
+        yPos += 40f;
+        DoDensitySlider(yPos, width, "MH.RP2.RiverDensity".Translate(), "MH.RP2.RiverDensityTip".Translate(), 1f);
+
+        yPos += 40f;
+        DoDensitySlider(yPos, width, "MH.RP2.AncientRoadDensity".Translate(), "MH.RP2.AncientRoadDensityTip".Translate(), 1f);
+
+        yPos += 40f;
+        DoDensitySlider(yPos, width, "MH.RP2.FactionRoadDensity".Translate(), "MH.RP2.FactionRoadDensityTip".Translate(), 1f);
+
+        // Geological Landforms integration
+        // GL's cave system generation uses RP2's actual terrain data via translation layer
+        if (ModsConfig.IsActive("m00nl1ght.geologicallandforms"))
+        {
+            yPos += 40f;
+            DoCaveSystemsSlider(yPos, width);
+        }
+
+        // VFE Insectoids 2 integration
+        if (ModsConfig.IsActive("oskarpotocki.vfe.insectoid2"))
+        {
+            yPos += 40f;
+            DoInsectTerritoryScaleSlider(yPos, width);
+        }
+
+        // Pollution (Biotech DLC)
+        if (ModsConfig.BiotechActive)
+        {
+            // DoPollutionSlider handles its own yPos increment and adds Pollution Tweaks controls
+            yPos = DoPollutionSlider(yPos, width);
+        }
+
+        // Advanced settings button
+        if (!TutorSystem.TutorialMode)
+        {
+            yPos += 40f;
+            Widgets.Label(new Rect(0f, yPos, 150f, 30f), "MH.RP2.MiscSettings".Translate());
+            LockedButton(new Rect(150f, yPos, width - 150f, 30f), "Edit".Translate() + "...", "AP09.3: not available yet.");
+        }
     }
-    private static int EnumSlider(Rect r, int value, bool landmarks = false)
+
+    private float CalculateLeftColumnHeight()
     {
-        string[] labels = landmarks ? ["Very sparse", "Sparse", "Slightly sparse", "Normal", "Slightly crowded", "Crowded", "Very crowded"] : ["Very low", "Low", "Slightly low", "Normal", "Slightly high", "High", "Very high"];
-        value = Math.Clamp(value, 0, 6);
-        string label = labels[value];
-        return Mathf.RoundToInt(Widgets.HorizontalSlider(r, value, 0f, 6f, true, label, null, null, 1f));
+        float height = 0f;
+
+        // Base controls
+        height += 40f; // Planet name
+        height += 40f; // Seed
+        height += 40f; // Scale
+        height += 40f; // Coverage
+        height += 40f; // World Presets
+        height += 40f; // World Type
+        height += 40f; // Axial Tilt
+        height += 40f; // Rainfall
+        height += 40f; // Temperature
+        height += 40f; // Population, including the read-only row when Faction Control is active
+
+        // Conditional elements
+        if (ModsConfig.OdysseyActive)
+        {
+            height += 40f; // Landmarks
+        }
+
+        height += 80f; // Mountain height and frequency
+        height += 120f; // River, Ancient Road, Faction Road densities
+
+        if (ModsConfig.IsActive("m00nl1ght.geologicallandforms"))
+        {
+            height += 40f; // Cave systems
+        }
+
+        if (ModsConfig.IsActive("oskarpotocki.vfe.insectoid2"))
+        {
+            height += 40f; // Insect Territory Scale
+        }
+
+        if (ModsConfig.BiotechActive)
+        {
+            height += 40f; // Pollution
+        }
+
+        if (!TutorSystem.TutorialMode)
+        {
+            height += 40f; // Advanced Settings
+        }
+
+        // Add padding
+        height += 75f;
+
+        return height;
     }
+
+    private bool HasFactionPresets()
+    {
+        if (Time.realtimeSinceStartup < nextPresetCheck) return hasFactionPresets;
+        nextPresetCheck = Time.realtimeSinceStartup + 1f;
+        try { hasFactionPresets = FactionPresetUI.Store().Profiles.Count > 0; }
+        catch { hasFactionPresets = true; } // Let the explicit menu action report an unreadable store.
+        return hasFactionPresets;
+    }
+
+    private void DrawFactionPresetButtons(Rect rightColumn)
+    {
+        var factions = Factions(this);
+        var state = FactionPresetUI.State(factions);
+        string? currentPresetName = state.LoadedDefNames is { } saved && saved.SequenceEqual(factions.Select(f => f.defName)) ? state.LoadedName : null;
+        float buttonHeight = 28f;
+        float buttonSpacing = 5f;
+        float buttonY = rightColumn.y - 40f;
+
+        // Four buttons: Save - Load - Delete - Reset/Clear (same order as Dialog_AdvancedBiomes)
+        float totalWidth = rightColumn.width;
+        int buttonCount = 4;
+        float buttonWidth = (totalWidth - (buttonSpacing * (buttonCount - 1))) / buttonCount;
+
+        Text.Font = GameFont.Small;
+
+        // Save preset button
+        float xPos = rightColumn.x;
+        if (Widgets.ButtonText(new Rect(xPos, buttonY, buttonWidth, buttonHeight),
+            "MH.RP2.SaveFactions".Translate()))
+        {
+            FactionPresetUI.Guard(() => FactionPresetUI.SaveMenu(factions));
+        }
+
+        // Load preset button
+        xPos += buttonWidth + buttonSpacing;
+        Rect loadRect = new Rect(xPos, buttonY, buttonWidth, buttonHeight);
+        if (Widgets.ButtonText(loadRect, "MH.RP2.LoadFactions".Translate()))
+        {
+            FactionPresetUI.Guard(() => FactionPresetUI.LoadMenu(factions));
+        }
+        TooltipHandler.TipRegion(loadRect, "Load a faction preset. Use Reset/Clear, Set as Default, to make one load automatically.");
+        xPos += buttonWidth + buttonSpacing;
+
+        // Delete preset button
+        bool hasPresets = HasFactionPresets();
+        if (!hasPresets)
+            GUI.color = Color.gray;
+        if (Widgets.ButtonText(new Rect(xPos, buttonY, buttonWidth, buttonHeight),
+            "MH.RP2.DeletePreset".Translate()))
+        {
+            if (hasPresets)
+                FactionPresetUI.Guard(() => FactionPresetUI.DeleteMenu(factions));
+        }
+        GUI.color = Color.white;
+        xPos += buttonWidth + buttonSpacing;
+
+        // Reset/Clear button (FloatMenu: Reset All | Set as Default... | Clear Default)
+        Rect resetClearRect = new Rect(xPos, buttonY, buttonWidth, buttonHeight);
+        if (Widgets.ButtonText(resetClearRect, "MH.RP2.ResetClear".Translate()))
+        {
+            FactionPresetUI.Guard(() => FactionPresetUI.ResetMenu(factions));
+        }
+        TooltipHandler.TipRegion(resetClearRect, "Reset All: reload the default faction preset, or the built-in factions when no default is set. Set as Default: choose which preset loads automatically. Clear Default: forget the auto-load preset.");
+
+        // Show current preset name if one is loaded
+        if (!string.IsNullOrEmpty(currentPresetName))
+        {
+            Text.Font = GameFont.Tiny;
+            GUI.color = new Color(0.8f, 0.8f, 0.8f);
+            Text.Anchor = TextAnchor.UpperRight;
+            Widgets.Label(new Rect(rightColumn.x, buttonY - 18f, rightColumn.width, 18f),
+                "MH.RP2.CurrentPreset".Translate(currentPresetName));
+            Text.Anchor = TextAnchor.UpperLeft;
+            GUI.color = Color.white;
+            Text.Font = GameFont.Small;
+        }
+    }
+
+    private void DoPlanetCoverage(float single, float width)
+    {
+        Widgets.Label(new Rect(0f, single, 150f, 30f), "PlanetCoverage".Translate());
+        Rect rect = new Rect(150f, single, width - 150f, 30f);
+
+        LockedButton(rect, Coverage(this).ToStringPercent(), "AP04: only full coverage is currently validated.");
+
+        TooltipHandler.TipRegion(new Rect(0f, single, rect.xMax, rect.height),
+            "PlanetCoverageTip".Translate());
+    }
+
+    private void DoWorldGenPresetButtons(float single, float width)
+    {
+        Widgets.Label(new Rect(0f, single, 150f, 30f), "MH.RP2.WorldPresets".Translate());
+
+        // Calculate button width to fill available space (matching other buttons like "RandomizeSeed")
+        float availableWidth = width - 150f; // Label takes 150f
+        float buttonSpacing = 5f;
+        int buttonCount = 3; // Save, Load, Delete
+        float buttonWidth = (availableWidth - (buttonSpacing * (buttonCount - 1))) / buttonCount;
+
+        float x = 150f;
+
+        LockedButton(new Rect(x, single, buttonWidth, 28f), "MH.RP2.SaveFactions".Translate(), "AP09.2b pending.");
+        x += buttonWidth + buttonSpacing;
+        LockedButton(new Rect(x, single, buttonWidth, 28f), "MH.RP2.LoadFactions".Translate(), "AP09.2b pending.");
+        x += buttonWidth + buttonSpacing;
+        LockedButton(new Rect(x, single, buttonWidth, 28f), "MH.RP2.DeletePreset".Translate(), "AP09.2b pending.");
+    }
+
+    private void DoVanillaRainfallSlider(float single, float width)
+    {
+        Widgets.Label(new Rect(0f, single, 150f, 30f), "PlanetRainfall".Translate());
+        Rect rect = new Rect(150f, single, width - 150f, 30f);
+
+        string currentLabel = GetRainfallLabel(Rain(this));
+
+        Rain(this) = (OverallRainfall)Mathf.RoundToInt(
+            Widgets.HorizontalSlider(rect, (float)Rain(this), 0f,
+            (float)(Enum.GetNames(typeof(OverallRainfall)).Length - 1), true,
+            currentLabel, null, null, 1f));
+
+    }
+
+    private void DoTemperatureSlider(float single, float width)
+    {
+        Widgets.Label(new Rect(0f, single, 150f, 30f), "PlanetTemperature".Translate());
+        Rect rect = new Rect(150f, single, width - 150f, 30f);
+
+        string currentLabel = GetTemperatureLabel(Temperature(this));
+
+        Temperature(this) = (OverallTemperature)Mathf.RoundToInt(
+            Widgets.HorizontalSlider(rect, (float)Temperature(this), 0f,
+            (float)(Enum.GetNames(typeof(OverallTemperature)).Length - 1), true,
+            currentLabel, null, null, 1f));
+
+    }
+
+    private void DoPopulationSlider(float single, float width)
+    {
+        Widgets.Label(new Rect(0f, single, 150f, 30f), "PlanetPopulation".Translate());
+        Rect rect = new Rect(150f, single, width - 150f, 30f);
+
+        string currentLabel = GetPopulationLabel(Population(this));
+
+        var selected = (OverallPopulation)Mathf.RoundToInt(
+            Widgets.HorizontalSlider(rect, (float)Population(this), 0f,
+            (float)(Enum.GetNames(typeof(OverallPopulation)).Length - 1), true,
+            currentLabel, null, null, 1f));
+        if (GUI.enabled) Population(this) = selected;
+
+    }
+
+    private void DoLandmarksSlider(float single, float width)
+    {
+        Widgets.Label(new Rect(0f, single, 150f, 30f), "PlanetLandmarkDensity".Translate());
+        Rect rect = new Rect(150f, single, width - 150f, 30f);
+
+        string currentLabel = GetLandmarkDensityLabel(Landmarks(this));
+
+        Landmarks(this) = (LandmarkDensity)Mathf.RoundToInt(
+            Widgets.HorizontalSlider(rect, (float)Landmarks(this), 0f,
+            (float)(Enum.GetNames(typeof(LandmarkDensity)).Length - 1), true,
+            currentLabel, null, null, 1f));
+
+    }
+
+    private float DoPollutionSlider(float yPos, float width)
+    {
+        yPos += 40f;
+
+        Widgets.Label(new Rect(0f, yPos, 150f, 30f), "PlanetPollution".Translate());
+        Rect rect = new Rect(150f, yPos, width - 150f, 30f);
+
+        this.pollution = Widgets.HorizontalSlider(rect, this.pollution, 0f, 1f, true,
+            this.pollution.ToStringPercent(), null, null, 0.05f);
+
+        return yPos;
+    }
+
+    private void DoDensitySlider(float single, float width, string label, string tip, float value)
+    {
+        Widgets.Label(new Rect(0f, single, 150f, 30f), label);
+        Rect rect = new Rect(150f, single, width - 150f, 30f);
+
+        string currentLabel = value.ToStringPercent();
+        LockedSlider(rect, value, 0f, 2f, currentLabel, 0.05f);
+
+        TooltipHandler.TipRegion(new Rect(0f, single, rect.xMax, rect.height), tip);
+    }
+
+    private void DoSeaLevelSlider(float single, float width)
+    {
+        Widgets.Label(new Rect(0f, single, 150f, 30f), "MH.RP2.SeaLevel".Translate());
+        Rect rect = new Rect(150f, single, width - 150f, 30f);
+        LockedSlider(rect, 1f, 0f, 4f, "MH.RP2.SeaLevel_Normal".Translate(), 1f);
+        TooltipHandler.TipRegion(new Rect(0f, single, 150f, 30f), "MH.RP2.SeaLevelTip".Translate());
+    }
+
+    private void DoAxialTiltSlider(float single, float width)
+    {
+        Widgets.Label(new Rect(0f, single, 150f, 30f), "MH.RP2.AxialTilt".Translate());
+        Rect rect = new Rect(150f, single, width - 150f, 30f);
+        LockedSlider(rect, 2f, 0f, 4f, "MH.RP2.AxialTilt_Normal".Translate(), 1f);
+        TooltipHandler.TipRegion(new Rect(0f, single, 150f, 30f), "RP2 backend not released.");
+    }
+
+    private void DoMountainHeightSlider(float single, float width)
+    {
+        Widgets.Label(new Rect(0f, single, 150f, 30f), "MH.RP2.MountainHeight".Translate());
+        Rect rect = new Rect(150f, single, width - 150f, 30f);
+        LockedSlider(rect, 1f, .5f, 1.5f, "100%", .05f);
+        TooltipHandler.TipRegion(new Rect(0f, single, 150f, 30f), "MH.RP2.MountainHeightTip".Translate());
+    }
+
+    private void DoMountainFrequencySlider(float single, float width)
+    {
+        Widgets.Label(new Rect(0f, single, 150f, 30f), "MH.RP2.MountainFrequency".Translate());
+        Rect rect = new Rect(150f, single, width - 150f, 30f);
+        LockedSlider(rect, 1f, 0f, 2f, "100%", .05f);
+        TooltipHandler.TipRegion(new Rect(0f, single, 150f, 30f), "MH.RP2.MountainFrequencyTip".Translate());
+    }
+
+    private void DoCaveSystemsSlider(float single, float width)
+    {
+        Widgets.Label(new Rect(0f, single, 150f, 30f), "GeologicalLandforms.WorldParams.CaveSystems".Translate());
+        Rect rect = new Rect(150f, single, width - 150f, 30f);
+        LockedSlider(rect, 1f, 0f, 2f, "100%", .05f);
+        TooltipHandler.TipRegion(new Rect(0f, single, 150f, 30f), "RP2 backend not released.");
+    }
+
+    private void DoInsectTerritoryScaleSlider(float single, float width)
+    {
+        Widgets.Label(new Rect(0f, single, 150f, 30f), "VFEI_InsectTerritoryScale".Translate());
+        Rect rect = new Rect(150f, single, width - 150f, 30f);
+        LockedSlider(rect, 1f, 0f, 2f, "100%", .05f);
+        TooltipHandler.TipRegion(new Rect(0f, single, 150f, 30f), "VFEI_InsectTerritoryScaleTip".Translate());
+    }
+
+    private string GetRainfallLabel(OverallRainfall rainfall)
+    {
+        // OverallRainfall has 7 values: AlmostNone, Little, LittleBitLess, Normal, LittleBitMore, High, VeryHigh
+        switch (rainfall)
+        {
+            case OverallRainfall.AlmostNone:
+                return "MH.RP2.Rainfall_VeryLow".Translate();
+            case OverallRainfall.Little:
+                return "MH.RP2.Rainfall_Low".Translate();
+            case OverallRainfall.LittleBitLess:
+                return "MH.RP2.Rainfall_SlightlyLow".Translate();
+            case OverallRainfall.Normal:
+                return "MH.RP2.Rainfall_Normal".Translate();
+            case OverallRainfall.LittleBitMore:
+                return "MH.RP2.Rainfall_SlightlyHigh".Translate();
+            case OverallRainfall.High:
+                return "MH.RP2.Rainfall_High".Translate();
+            case OverallRainfall.VeryHigh:
+                return "MH.RP2.Rainfall_VeryHigh".Translate();
+            default:
+                return "MH.RP2.Rainfall_Normal".Translate();
+        }
+    }
+
+    private string GetTemperatureLabel(OverallTemperature temp)
+    {
+        // OverallTemperature has 7 values: VeryCold, Cold, LittleBitColder, Normal, LittleBitWarmer, Hot, VeryHot
+        switch (temp)
+        {
+            case OverallTemperature.VeryCold:
+                return "MH.RP2.Temperature_VeryLow".Translate();
+            case OverallTemperature.Cold:
+                return "MH.RP2.Temperature_Low".Translate();  // Use RP key for consistency
+            case OverallTemperature.LittleBitColder:
+                return "MH.RP2.Temperature_SlightlyLow".Translate();
+            case OverallTemperature.Normal:
+                return "MH.RP2.Temperature_Normal".Translate();  // Use RP key for consistency
+            case OverallTemperature.LittleBitWarmer:
+                return "MH.RP2.Temperature_SlightlyHigh".Translate();
+            case OverallTemperature.Hot:
+                return "MH.RP2.Temperature_High".Translate();  // Use RP key for consistency
+            case OverallTemperature.VeryHot:
+                return "MH.RP2.Temperature_VeryHigh".Translate();
+            default:
+                return "MH.RP2.Temperature_Normal".Translate();
+        }
+    }
+
+    private string GetPopulationLabel(OverallPopulation pop)
+    {
+        // OverallPopulation has 7 values: AlmostNone, Little, LittleBitLess, Normal, LittleBitMore, High, VeryHigh
+        switch (pop)
+        {
+            case OverallPopulation.AlmostNone:
+                return "MH.RP2.Population_VeryLow".Translate();
+            case OverallPopulation.Little:
+                return "MH.RP2.Population_Low".Translate();  // Use RP key for consistency
+            case OverallPopulation.LittleBitLess:
+                return "MH.RP2.Population_SlightlyLow".Translate();
+            case OverallPopulation.Normal:
+                return "MH.RP2.Population_Normal".Translate();  // Use RP key for consistency
+            case OverallPopulation.LittleBitMore:
+                return "MH.RP2.Population_SlightlyHigh".Translate();
+            case OverallPopulation.High:
+                return "MH.RP2.Population_High".Translate();  // Use RP key for consistency
+            case OverallPopulation.VeryHigh:
+                return "MH.RP2.Population_VeryHigh".Translate();
+            default:
+                return "MH.RP2.Population_Normal".Translate();
+        }
+    }
+
+    private string GetLandmarkDensityLabel(LandmarkDensity density)
+    {
+        switch (density)
+        {
+            case LandmarkDensity.Sparse:
+                return "PlanetLandmarkDensity_Sparse".Translate();
+            case LandmarkDensity.SlightlyMoreSparse:
+                return "PlanetLandmarkDensity_SlightlyMoreSparse".Translate();
+            case LandmarkDensity.SlightlySparse:
+                return "PlanetLandmarkDensity_SlightlySparse".Translate();
+            case LandmarkDensity.Normal:
+                return "PlanetLandmarkDensity_Normal".Translate();
+            case LandmarkDensity.SlightlyCrowded:
+                return "PlanetLandmarkDensity_SlightlyCrowded".Translate();
+            case LandmarkDensity.SlightlyMoreCrowded:
+                return "PlanetLandmarkDensity_SlightlyMoreCrowded".Translate();
+            case LandmarkDensity.Crowded:
+                return "PlanetLandmarkDensity_Crowded".Translate();
+            default:
+                return "PlanetLandmarkDensity_Normal".Translate();
+        }
+    }
+
     private static void LockedButton(Rect r, string label, string reason)
     {
         bool enabled = GUI.enabled; try { GUI.enabled = false; Widgets.ButtonText(r, label); } finally { GUI.enabled = enabled; }
@@ -115,40 +620,82 @@ public sealed class WorldCreationPage : Page_CreateWorldParams
         bool enabled = GUI.enabled; try { GUI.enabled = false; Widgets.HorizontalSlider(r, value, min, max, true, label, null, null, step); } finally { GUI.enabled = enabled; }
         TooltipHandler.TipRegion(r, "RP2 backend not released. This control is not applied.");
     }
-    private void DrawRight(Rect right)
+
+    private void DoCustomBottomButtons(Rect rect)
     {
-        var factions = Factions(this);
-        WorldFactionsUIUtility.DoWindowContents(new Rect(right.x, right.y, right.width - 24f, right.height), factions, false);
-        Text.Font = GameFont.Small; Text.Anchor = TextAnchor.UpperLeft;
-        float w = (right.width - 15f) / 4f, y = right.y - 40f;
-        string[] labels = ["Save", "Load", "Delete", "Reset/Clear"];
-        Action[] actions = [() => FactionPresetUI.SaveMenu(factions), () => FactionPresetUI.LoadMenu(factions), () => FactionPresetUI.DeleteMenu(factions), () => FactionPresetUI.ResetMenu(factions)];
-        for (int i = 0; i < labels.Length; i++) if (Widgets.ButtonText(new Rect(right.x + i * (w + 5f), y, w, 28f), labels[i])) FactionPresetUI.Guard(actions[i]);
-        var state = FactionPresetUI.State(factions);
-        if (state.LoadedName is { } name && state.LoadedDefNames is { } saved && saved.SequenceEqual(factions.Select(f => f.defName))) {
-            // Native 1.7 GetMainRect starts at y=45: the original name line would clip at -13.
-            // Preserve header geometry and expose the name on the Load button instead.
-            TooltipHandler.TipRegion(new Rect(right.x + w + 5f, y, w, 28f), "Loaded: " + name);
-        }
-    }
-    private void DrawBottom(Rect rect)
-    {
-        float available = rect.width - 2f * BottomButSize.x;
-        float w = Math.Min(150f, Math.Max(0f, (available - 20f) / 4f));
-        float gap = Math.Max(0f, (available - 4f * w) / 5f);
-        Rect Slot(int i) => new(rect.x + BottomButSize.x + gap + i * (w + gap), rect.yMax - 38f, w, 38f);
-        LockedButton(Slot(0), "Advanced", "Climate and Biomes: AP09.3/09.4 pending.");
-        if (Widgets.ButtonText(Slot(1), "Reset/Clear")) Find.WindowStack.Add(new FloatMenu([new FloatMenuOption("Reset All", ResetAll), new FloatMenuOption("Set as Default", null), new FloatMenuOption("Clear Default", null)]));
-        if (Widgets.ButtonText(Slot(2), "Random planet")) RandomizeSupported();
+        // Use local variable since Page.BottomButSize is protected
+        Vector2 bottomButSize = new Vector2(150f, 38f);
+
+        float y = rect.yMax - 38f;
+
+        // We're treating the bottom as having 6 equal button slots:
+        // [Back] [AdvClimate] [ResetAll] | [Random] [FC/empty] [Generate]
+        // Back and Generate are locked to corners by base.DoBottomButtons
+
+        // Calculate available space between Back and Generate buttons
+        float availableStart = rect.x + bottomButSize.x;
+        float availableEnd = rect.xMax - bottomButSize.x;
+        float availableWidth = availableEnd - availableStart;
+
+        // Calculate gap size based on available space
+        // We need 5 gaps: [Back]-gap-[AdvClimate]-gap-[ResetAll]-gap-[Random]-gap-[FC]-gap-[Generate]
+        // Narrow windows retain native corner buttons; only shrink the four middle slots.
+        float middleButtonWidth = Math.Min(bottomButSize.x, Math.Max(0f, (availableWidth - 20f) / 4f));
+        float middleButtonsWidth = middleButtonWidth * 4;
+        float buttonGap = (availableWidth - middleButtonsWidth) / 5f;
+
+        // Start position for first middle button (Adv Climate slot)
+        float middleStartX = availableStart + buttonGap;
+
+        Rect advRect = new Rect(middleStartX, y, middleButtonWidth, bottomButSize.y);
+        LockedButton(advRect, "MH.RP2.Advanced".Translate(), "AP09.3/09.4 pending.");
+        float resetX = middleStartX + middleButtonWidth + buttonGap;
+        Rect resetClearRect = new Rect(resetX, y, middleButtonWidth, bottomButSize.y);
+        if (Widgets.ButtonText(resetClearRect, "MH.RP2.ResetClear".Translate(), true, true, true, null))
+            Find.WindowStack.Add(new FloatMenu([new FloatMenuOption("MH.RP2.ResetAll".Translate(), () => { ResetAll(); SoundDefOf.Tick_Tiny.PlayOneShotOnCamera(null); }), new FloatMenuOption("MH.RP2.SetAsDefaultWorldPreset".Translate(), null), new FloatMenuOption("MH.RP2.ClearDefaultWorldPreset".Translate(), null)]));
+        float randomX = middleStartX + (middleButtonWidth * 2) + (buttonGap * 2);
+        Rect randomRect = new Rect(randomX, y, middleButtonWidth, bottomButSize.y);
+        if (Widgets.ButtonText(randomRect, "MH.RP2.Random".Translate(), true, true, true, null)) RandomizeSupported();
         base.DoBottomButtons(rect, "WorldGenerate".Translate(), null, null, true, true);
     }
+
     private void RandomizeSupported()
     {
-        // RP2 built-in presets projected to the three native enum fields, uniformly selected.
-        (int rain, int temp, int pop)[] presets = [(3,3,3),(2,4,2),(2,1,2),(4,3,3),(4,2,4),(1,0,1),(5,4,5),(5,3,0),(5,4,3),(6,4,2),(2,2,2)];
-        var p = presets[Rand.Range(0, presets.Length)];
-        Seed(this) = GenText.RandomSeedString(); Rain(this) = (OverallRainfall)p.rain; Temperature(this) = (OverallTemperature)p.temp; Population(this) = (OverallPopulation)Math.Max(2, p.pop);
-        if (ModsConfig.BiotechActive) pollution = Rand.ByCurve(new SimpleCurve { {0f,0f}, {.025f,.3f}, {.05f,1f}, {.275f,.2f}, {.5f,.2f}, {.75f,.05f}, {1f,0f} });
+        Seed(this) = GenText.RandomSeedString();
+        // Original WorldPresetUtility order; Custom excluded; Alpha Biomes entries only with that mod.
+        (OverallRainfall rain, OverallTemperature temp, OverallPopulation pop)[] presets =
+        [
+            (OverallRainfall.Normal, OverallTemperature.Normal, OverallPopulation.Normal), // Vanilla
+            (OverallRainfall.LittleBitLess, OverallTemperature.LittleBitWarmer, OverallPopulation.LittleBitLess), // Desert
+            (OverallRainfall.LittleBitLess, OverallTemperature.Cold, OverallPopulation.LittleBitLess), // Frozen
+            (OverallRainfall.LittleBitMore, OverallTemperature.Normal, OverallPopulation.Normal), // Earthlike
+            (OverallRainfall.LittleBitMore, OverallTemperature.LittleBitColder, OverallPopulation.LittleBitMore), // Boreal
+            (OverallRainfall.Little, OverallTemperature.VeryCold, OverallPopulation.Little), // Iceball
+            (OverallRainfall.High, OverallTemperature.LittleBitWarmer, OverallPopulation.High), // Jungle
+            (OverallRainfall.High, OverallTemperature.Normal, OverallPopulation.AlmostNone), // Ocean
+            (OverallRainfall.High, OverallTemperature.LittleBitWarmer, OverallPopulation.Normal), // AlienDiversity
+            (OverallRainfall.VeryHigh, OverallTemperature.LittleBitWarmer, OverallPopulation.LittleBitLess), // ExoticWetlands
+            (OverallRainfall.LittleBitLess, OverallTemperature.LittleBitColder, OverallPopulation.LittleBitLess), // AlienBadlands
+        ];
+        var p = presets[Rand.Range(0, ModsConfig.IsActive("sarg.alphabiomes") ? presets.Length : 8)];
+        Rain(this) = p.rain; Temperature(this) = p.temp;
+        if (!ModsConfig.IsActive("thereallemon.factioncontrol"))
+            Population(this) = p.pop < OverallPopulation.LittleBitLess ? OverallPopulation.LittleBitLess : p.pop;
+        if (ModsConfig.BiotechActive) pollution = RandomizePollution();
+    }
+
+    private static float RandomizePollution()
+    {
+        return Rand.ByCurve(new SimpleCurve
+        {
+            {0f, 0f},
+            {0.025f, 0.3f},
+            {0.05f, 1f},
+            {0.275f, 0.2f},
+            {0.5f, 0.2f},
+            {0.75f, 0.05f},
+            {1f, 0f}
+        });
     }
 }
 

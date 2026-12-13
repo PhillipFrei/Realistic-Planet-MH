@@ -38,15 +38,24 @@ public sealed class PlanetMod : Mod
         var harmony = new Harmony(Id);
         try
         {
-            harmony.PatchAll(typeof(PlanetMod).Assembly);
+            RegisterPatches(harmony);
             Enabled = true;
             if (Compatibility.BordersActive) Log.Message("[Realistic Planet MH] Borders of the Rim detected: MH settlement scaling disabled; 1.7 integration testing pending.");
-            Log.Message($"[Realistic Planet MH] 0.1.3 initialized against {version}. Runtime acceptance pending.");
+            Log.Message($"[Realistic Planet MH] 0.1.4 initialized against {version}. Runtime acceptance pending.");
         }
         catch (Exception e)
         {
             harmony.UnpatchAll(Id);
             Log.Error($"[Realistic Planet MH] API/patch mismatch; all MH patches disabled: {e}");
+        }
+    }
+    // RP2-style class registration, but MH requires atomic rollback: no partial generator.
+    internal static void RegisterPatches(Harmony harmony)
+    {
+        foreach (var type in typeof(PlanetMod).Assembly.GetTypes().Where(t => t.IsDefined(typeof(HarmonyPatch), false)).OrderBy(t => t.FullName, StringComparer.Ordinal))
+        {
+            try { harmony.CreateClassProcessor(type).Patch(); }
+            catch (Exception e) { throw new InvalidOperationException("MH patch registration failed: " + type.FullName, e); }
         }
     }
     public override string SettingsCategory() => "Realistic Planet MH";

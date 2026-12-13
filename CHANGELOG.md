@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.1.4 experimental – AP09.2a Direktportierung – 13.12.2026
+
+- Direct RP2 drawing methods, original English labels and visible loaded faction preset name.
+- Original random preset order and Alpha Biomes condition, with supported native fields only.
+- Register Harmony classes individually; retain atomic rollback on any registration failure.
+- Preserve 6–8 grid, 100% coverage and the RP2 backend release gate; game acceptance pending.
+
 ## 0.1.3 experimental – AP09.2a – 12.12.2026
 
 - Own two-column RP2-style world creation page with independent left scrolling, faction header and native footer navigation.

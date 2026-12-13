@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- RP2 by Kothliim, CC BY-NC-SA 4.0; selected original English keys, MH namespace. -->
+<LanguageData>
+<MH.RP2.Advanced>Advanced</MH.RP2.Advanced>
+<MH.RP2.AncientRoadDensity>Ancient road density</MH.RP2.AncientRoadDensity>
+<MH.RP2.AncientRoadDensityTip>Controls the density of ancient roads generated on the world map.</MH.RP2.AncientRoadDensityTip>
+<MH.RP2.AxialTilt>Axial tilt</MH.RP2.AxialTilt>
+<MH.RP2.AxialTilt_Normal>Normal (22.5°)</MH.RP2.AxialTilt_Normal>
+<MH.RP2.ClearDefaultWorldPreset>Clear Default (World Preset)</MH.RP2.ClearDefaultWorldPreset>
+<MH.RP2.CurrentPreset>Loaded: {0}</MH.RP2.CurrentPreset>
+<MH.RP2.DeletePreset>Delete</MH.RP2.DeletePreset>
+<MH.RP2.FactionRoadDensity>Faction road density</MH.RP2.FactionRoadDensity>
+<MH.RP2.FactionRoadDensityTip>Controls the density of roads generated between faction settlements.</MH.RP2.FactionRoadDensityTip>
+<MH.RP2.LoadFactions>Load</MH.RP2.LoadFactions>
+<MH.RP2.MiscSettings>Misc. settings</MH.RP2.MiscSettings>
+<MH.RP2.MountainFrequency>Mountain frequency</MH.RP2.MountainFrequency>
+<MH.RP2.MountainFrequencyTip>How much land is hilly or mountainous; keeps ranges connected.</MH.RP2.MountainFrequencyTip>
+<MH.RP2.MountainHeight>Mountain height</MH.RP2.MountainHeight>
+<MH.RP2.MountainHeightTip>How tall mountains rise; affects temperature, rain shadows and biomes.</MH.RP2.MountainHeightTip>
+<MH.RP2.PlanetName>Planet name</MH.RP2.PlanetName>
+<MH.RP2.PlanetScale>Planet scale</MH.RP2.PlanetScale>
+<MH.RP2.PlanetScaleTip>Controls the size of the planet tiles (subdivision count). Lower values mean fewer, larger tiles (like My Little Planet). Standard RimWorld is 10.</MH.RP2.PlanetScaleTip>
+<MH.RP2.PopulationFactionControl>Faction Control sets population. This slider shows the value Realistic Planets will use and cannot be edited here.</MH.RP2.PopulationFactionControl>
+<MH.RP2.Population_High>High</MH.RP2.Population_High>
+<MH.RP2.Population_Low>Low</MH.RP2.Population_Low>
+<MH.RP2.Population_Normal>Normal</MH.RP2.Population_Normal>
+<MH.RP2.Population_SlightlyHigh>Slightly high</MH.RP2.Population_SlightlyHigh>
+<MH.RP2.Population_SlightlyLow>Slightly low</MH.RP2.Population_SlightlyLow>
+<MH.RP2.Population_VeryHigh>Very high</MH.RP2.Population_VeryHigh>
+<MH.RP2.Population_VeryLow>Very low</MH.RP2.Population_VeryLow>
+<MH.RP2.Rainfall_High>High</MH.RP2.Rainfall_High>
+<MH.RP2.Rainfall_Low>Low</MH.RP2.Rainfall_Low>
+<MH.RP2.Rainfall_Normal>Normal</MH.RP2.Rainfall_Normal>
+<MH.RP2.Rainfall_SlightlyHigh>Slightly high</MH.RP2.Rainfall_SlightlyHigh>
+<MH.RP2.Rainfall_SlightlyLow>Slightly low</MH.RP2.Rainfall_SlightlyLow>
+<MH.RP2.Rainfall_VeryHigh>Very high</MH.RP2.Rainfall_VeryHigh>
+<MH.RP2.Rainfall_VeryLow>Very low</MH.RP2.Rainfall_VeryLow>
+<MH.RP2.Random>Random planet</MH.RP2.Random>
+<MH.RP2.Randomize>Randomize</MH.RP2.Randomize>
+<MH.RP2.ResetAll>Reset All</MH.RP2.ResetAll>
+<MH.RP2.ResetClear>Reset/Clear</MH.RP2.ResetClear>
+<MH.RP2.RiverDensity>River density</MH.RP2.RiverDensity>
+<MH.RP2.RiverDensityTip>How much drainage a river needs. Higher means more and longer rivers. Rivers follow the land's drainage.</MH.RP2.RiverDensityTip>
+<MH.RP2.SaveFactions>Save</MH.RP2.SaveFactions>
+<MH.RP2.SeaLevel>Sea level</MH.RP2.SeaLevel>
+<MH.RP2.SeaLevelTip>Controls how much of the planet is covered by ocean. Lower sea levels expose more land, creating larger continents. Higher sea levels flood low-lying areas, creating island worlds.</MH.RP2.SeaLevelTip>
+<MH.RP2.SeaLevel_Normal>Vanilla</MH.RP2.SeaLevel_Normal>
+<MH.RP2.SetAsDefaultWorldPreset>Set as Default (World Preset)...</MH.RP2.SetAsDefaultWorldPreset>
+<MH.RP2.Temperature_High>High</MH.RP2.Temperature_High>
+<MH.RP2.Temperature_Low>Low</MH.RP2.Temperature_Low>
+<MH.RP2.Temperature_Normal>Normal</MH.RP2.Temperature_Normal>
+<MH.RP2.Temperature_SlightlyHigh>Slightly high</MH.RP2.Temperature_SlightlyHigh>
+<MH.RP2.Temperature_SlightlyLow>Slightly low</MH.RP2.Temperature_SlightlyLow>
+<MH.RP2.Temperature_VeryHigh>Very high</MH.RP2.Temperature_VeryHigh>
+<MH.RP2.Temperature_VeryLow>Very low</MH.RP2.Temperature_VeryLow>
+<MH.RP2.WorldPresets>Presets</MH.RP2.WorldPresets>
+</LanguageData>

@@ -82,10 +82,15 @@ Check(WorldCreationGenerationPatch.Current==null,"no global pending draft");
 WorldCreationGenerationPatch.Prefix(null!,out var previous);
 Check(previous==null && WorldCreationGenerationPatch.Current==null,"foreign/native fallback has no draft");
 Check(WorldCreationGenerationPatch.Finalizer(error,previous)==error && WorldCreationGenerationPatch.Current==null,"draft scope exception cleanup");
+var uiFlags=System.Reflection.BindingFlags.Instance|System.Reflection.BindingFlags.NonPublic;
+foreach(var name in new[]{"DrawLeftColumnContent","CalculateLeftColumnHeight","DrawFactionPresetButtons","DoVanillaRainfallSlider","DoTemperatureSlider","DoPopulationSlider","DoLandmarksSlider","DoPollutionSlider","DoCustomBottomButtons"})
+ Check(newPageType.GetMethod(name,uiFlags)!=null,"direct RP2 method port "+name);
+var registrar=typeof(PlanetMod).GetMethod("RegisterPatches",System.Reflection.BindingFlags.Static|System.Reflection.BindingFlags.NonPublic)!;
+Check(PatchProcessor.GetOriginalInstructions(registrar).Any(i=>i.Calls(AccessTools.Method(typeof(Harmony),nameof(Harmony.CreateClassProcessor)))),"class-by-class registration");
 if(args.Length>0) {
 var harmony=new Harmony("mh.realisticplanetmh.contracttests");
 try {
- harmony.PatchAll(typeof(PlanetMod).Assembly);
+ typeof(PlanetMod).GetMethod("RegisterPatches",System.Reflection.BindingFlags.Static|System.Reflection.BindingFlags.NonPublic)!.Invoke(null,[harmony]);
  var patched=harmony.GetPatchedMethods().ToArray();
  Check(patched.Length==10,"exactly ten intended patch targets");
  foreach(var target in patched) Check(!new[]{"WorldGenStep_Terrain","WorldGenStep_Rivers","WorldGenStep_Lakes","BiomeDef"}.Contains(target.DeclaringType!.Name),"vanilla generation target exclusion");

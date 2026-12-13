@@ -17,6 +17,15 @@ assert 'WorldFactionsUIUtility' in (root/'Source/Presets/FactionPresetUI.cs').re
 ui = root/'Source/UI/WorldCreationPage.cs'
 assert {p.name for p in (root/'Source/UI').glob('*.cs')} == {'WorldCreationPage.cs'}, 'Review each UI source explicitly'
 assert all(t in ui.read_text(encoding='utf-8') for t in ('CC BY-NC-SA 4.0','Original:','Commit:','WorldCreationPage : Page_CreateWorldParams','<CanDoNext>b__20_0')), 'UI provenance or native page contract missing'
+# The namespaced English keys are copied from RP2, with no dangling UI keys.
+import re
+ui_source = ui.read_text(encoding='utf-8')
+keys = {el.tag for el in ET.parse(root/'RealisticPlanetMH/Languages/English/Keyed/RP2WorldCreation.xml').getroot()}
+assert keys and all(k.startswith('MH.RP2.') for k in keys)
+assert set(re.findall(r'"(MH\.RP2\.[A-Za-z0-9_]+)"\.Translate\(', ui_source)) <= keys
+assert 'buttonY - 18f' in ui_source and 'TextAnchor.UpperRight' in ui_source, 'Visible original profile label missing'
+assert 'rightColumn.y += 20f' in ui_source, 'Profile header must not clip'
+assert 'PlanetLayerSettingsDefOf.Surface.settings.subdivisions =' not in ui_source, 'No global subdivision mutation'
 assert 'BackendAvailable = false;' in (root/'staging/Rp2Bridge/Rp2ReleaseGate.cs').read_text(encoding='utf-8')
 # RP2-derived code remains quarantined, with required notices for every source file.
 rp2 = root/'third_party/RP2.Portable'

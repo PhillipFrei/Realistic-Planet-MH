@@ -1,10 +1,10 @@
 # Realistic Planet MH
 
-**Aktueller Build 0.1.3 experimental (AP09.2a):** RP2-Hauptdialog als eigene RimWorld-1.7-Seite mit Vanilla-Weltgenerierung. [Implementierung, Herkunft und Teststatus](docs/AP09_2A_WORLD_CREATION_UI.md).
+**Aktueller Build 0.1.4 experimental (AP09.2a):** Direkte Portierung der RP2-Hauptseitenmethoden, mit Vanilla-Weltgenerierung und unverändertem Freigabe-Gate. [Implementierung, Herkunft und Teststatus](docs/AP09_2A_DIRECT_PORT_014.md).
 
 **Neuer Entwicklungsauftrag (AP 01–02):** Vollständiger Funktionsumfang von [Realistic Planets 2](https://github.com/Koth-87/RP2-Public), plus ein separat auswählbarer **Vanilla-Klima-/Biommodus** als Standard. Funktionsparität ist weiterhin ein **Entwicklungsziel**; RP2-Backend bleibt gesperrt.
 
-**0.1.3 experimental: privat kompiliert und statisch geprüft, noch nicht im Spiel abgenommen.** Details: [Teststatus](docs/AP09_2A_WORLD_CREATION_UI.md). Die gleichnamige Datei TEST_STATUS.md liegt in der Installations-ZIP.
+**0.1.4 experimental: privat kompiliert und statisch geprüft, noch nicht im Spiel abgenommen.** Details: [Teststatus](docs/AP09_2A_DIRECT_PORT_014.md). Die gleichnamige Datei TEST_STATUS.md liegt in der Installations-ZIP.
 
 ## Installation und Benutzung
 
