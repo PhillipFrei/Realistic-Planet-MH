@@ -1,0 +1,431 @@
+--- a/About/About.xml
++++ b/About/About.xml
+@@ -1,5 +1,5 @@
+ <?xml version='1.0' encoding='utf-8'?>
+ <ModMetaData>
+-  <name>Realistic Planet MH (RP2 full port 0.2.0 experimental)</name>
++  <name>Realistic Planet MH (RP2 full port 0.2.1 experimental)</name>
+   <author>Kothliim (RP2 original); MH adaptation</author>
+   <supportedVersions>
+--- a/Source/Core/Controller.cs
++++ b/Source/Core/Controller.cs
+@@ -103,5 +103,5 @@
+                         var methods = _harmony.CreateClassProcessor(type).Patch();
+                         if (methods == null || methods.Count == 0) skipped++;
+-                        else { patched++; Log.Message("[Realistic Planet MH 0.2.0] Registered " + type.FullName + " (" + methods.Count + " targets)"); }
++                        else { patched++; Log.Message("[Realistic Planet MH 0.2.1] Registered " + type.FullName + " (" + methods.Count + " targets)"); }
+                     }
+                 }
+@@ -109,9 +109,9 @@
+                 {
+                     failed++;
+-                    Log.Error("[Realistic Planet MH 0.2.0] Failed to register " + type.FullName + ": " + e);
++                    Log.Error("[Realistic Planet MH 0.2.1] Failed to register " + type.FullName + ": " + e);
+                 }
+             }
+             
+-            Log.Message($"[Realistic Planet MH 0.2.0] Harmony classes: patched={patched}, skipped={skipped}, failed={failed}. Experimental full RP2 port; runtime acceptance pending.");
++            Log.Message($"[Realistic Planet MH 0.2.1] Harmony classes: patched={patched}, skipped={skipped}, failed={failed}. Experimental full RP2 port; runtime acceptance pending.");
+             if (DebugEnabled)
+                 RPLog.D("[Core] Controller initialized, patches applied");
+--- /dev/null
++++ b/Source/Utilities/Serialization/MhPresetPaths.cs
+@@ -0,0 +1,59 @@
++// MH adaptation. Original RP2 folders are read-only; MH files shadow originals.
++using System;
++using System.Collections.Generic;
++using System.IO;
++using System.Linq;
++
++namespace Planets.Utilities.Serialization
++{
++    internal static class MhPresetPaths
++    {
++        internal const string Prefix = "RealisticPlanetMH_RP2_";
++        internal static IEnumerable<string> ReadFolders(string config, string own)
++        {
++            yield return own;
++            string rel = Path.GetRelativePath(config, own);
++            if (!rel.StartsWith(Prefix, StringComparison.Ordinal)) yield break;
++            string suffix = rel.Substring(Prefix.Length);
++            yield return Path.Combine(config, suffix == "WorldbuilderPresets" ? "RealisticPlanets2_Presets" : "RealisticPlanets_" + suffix);
++            if (suffix == "BiomePresets_Legacy")
++            {
++                yield return Path.Combine(config, Prefix + "BiomePresets");
++                yield return Path.Combine(config, "RealisticPlanets_BiomePresets");
++            }
++        }
++        internal static IEnumerable<string> Files(string folder)
++        {
++            return Directory.Exists(folder) ? Directory.EnumerateFiles(folder, "*.xml").OrderBy(p => p, StringComparer.Ordinal) : Enumerable.Empty<string>();
++        }
++        internal static IEnumerable<string> ReadFiles(string config, string own)
++        {
++            var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
++            foreach (string folder in ReadFolders(config, own))
++                foreach (string path in Files(folder))
++                    if (seen.Add(Path.GetFileNameWithoutExtension(path))) yield return path;
++        }
++        internal static string Find(IEnumerable<string> paths, string name)
++        {
++            return paths.FirstOrDefault(p => string.Equals(Path.GetFileNameWithoutExtension(p), name, StringComparison.OrdinalIgnoreCase));
++        }
++        internal static IEnumerable<string> BiomeFolders(string config)
++        {
++            return ReadFolders(config, Path.Combine(config, Prefix + "BiomePresets"))
++                .Where(Directory.Exists).SelectMany(Directory.GetDirectories).Select(Path.GetFileName)
++                .Distinct(StringComparer.OrdinalIgnoreCase).OrderBy(n => n, StringComparer.OrdinalIgnoreCase);
++        }
++        // Refuse to write through redirected MH folders. The config root itself is supplied by the game.
++        internal static void RequireOwnedFolder(string config, string folder)
++        {
++            string rel = Path.GetRelativePath(config, folder);
++            if (!rel.StartsWith(Prefix, StringComparison.Ordinal)) throw new IOException("Not an MH profile folder.");
++            string current = config;
++            foreach (string part in rel.Split(Path.DirectorySeparatorChar))
++            {
++                current = Path.Combine(current, part);
++                if (new DirectoryInfo(current).LinkTarget != null) throw new IOException("Redirected MH profile folder: " + current);
++            }
++        }
++    }
++}
+--- a/Source/Utilities/Serialization/XmlPresetStore.cs
++++ b/Source/Utilities/Serialization/XmlPresetStore.cs
+@@ -2,4 +2,5 @@
+ using System.Collections.Generic;
+ using System.IO;
++using System.Xml;
+ using Verse;
+ using Planets.Core;
+@@ -51,4 +52,5 @@
+         public void EnsureFolderExists()
+         {
++            MhPresetPaths.RequireOwnedFolder(GenFilePaths.ConfigFolderPath, folderPath);
+             DirectoryInfo dir = new DirectoryInfo(folderPath);
+             if (!dir.Exists)
+@@ -66,13 +68,9 @@
+ 
+             cachedItems = new List<T>();
+-            DirectoryInfo dir = new DirectoryInfo(folderPath);
+-            if (!dir.Exists)
+-                return cachedItems;
+-
+-            foreach (FileInfo file in dir.GetFiles("*.xml"))
++            foreach (string file in MhPresetPaths.ReadFiles(GenFilePaths.ConfigFolderPath, folderPath))
+             {
+                 try
+                 {
+-                    T item = Load(Path.GetFileNameWithoutExtension(file.Name));
++                    T item = LoadFile(file);
+                     if (item != null)
+                         cachedItems.Add(item);
+@@ -80,5 +78,5 @@
+                 catch (Exception e)
+                 {
+-                    RPLog.E($"[Presets] Failed to load {rootElementName} from {file.Name}: {e}");
++                    RPLog.E($"[Presets] Failed to load {rootElementName} from {Path.GetFileName(file)}: {e}");
+                 }
+             }
+@@ -99,11 +97,13 @@
+             EnsureFolderExists();
+             string safeName = SanitizeFileName(name);
+-            string filePath = Path.Combine(folderPath, $"{safeName}.xml");
++            string filePath = MhPresetPaths.Find(MhPresetPaths.Files(folderPath), safeName) ?? Path.Combine(folderPath, $"{safeName}.xml");
++            string temp = Path.Combine(folderPath, Guid.NewGuid().ToString("N") + ".tmp");
+ 
+             try
+             {
+-                Scribe.saver.InitSaving(filePath, rootElementName);
++                Scribe.saver.InitSaving(temp, rootElementName);
+                 item.ExposeData();
+                 Scribe.saver.FinalizeSaving();
++                File.Move(temp, filePath, true);
+                 InvalidateCache();
+                 if (Controller.DebugEnabled)
+@@ -117,4 +117,5 @@
+                 return false;
+             }
++            finally { if (File.Exists(temp)) File.Delete(temp); }
+         }
+ 
+@@ -125,14 +126,18 @@
+ 
+             string safeName = SanitizeFileName(name);
+-            string filePath = Path.Combine(folderPath, $"{safeName}.xml");
+-            if (!File.Exists(filePath))
+-            {
+-                if (Controller.DebugEnabled)
+-                    RPLog.D($"[Presets] {rootElementName} file not found: {filePath}");
+-                return null;
+-            }
+-
++            string filePath = MhPresetPaths.Find(MhPresetPaths.ReadFiles(GenFilePaths.ConfigFolderPath, folderPath), safeName);
++            return filePath == null ? null : LoadFile(filePath);
++        }
++
++        private T LoadFile(string filePath)
++        {
+             try
+             {
++                using (var reader = XmlReader.Create(filePath, new XmlReaderSettings { DtdProcessing = DtdProcessing.Prohibit, XmlResolver = null, MaxCharactersInDocument = 8_000_000 }))
++                {
++                    reader.MoveToContent();
++                    if (reader.Name != rootElementName) throw new InvalidDataException("Unexpected RP2 profile root: " + reader.Name);
++                    while (reader.Read()) { }
++                }
+                 Scribe.loader.InitLoading(filePath);
+                 T item = new T();
+@@ -158,7 +163,11 @@
+ 
+             string safeName = SanitizeFileName(name);
+-            string filePath = Path.Combine(folderPath, $"{safeName}.xml");
+-            if (!File.Exists(filePath))
+-                return false;
++            MhPresetPaths.RequireOwnedFolder(GenFilePaths.ConfigFolderPath, folderPath);
++            string filePath = MhPresetPaths.Find(MhPresetPaths.Files(folderPath), safeName);
++            if (filePath == null)
++            {
++                if (Exists(name)) Messages.Message("Original RP2 profile is read-only. Save an MH copy to edit it.", RimWorld.MessageTypeDefOf.RejectInput, false);
++                return false;
++            }
+ 
+             try
+@@ -180,14 +189,6 @@
+         public bool Exists(string name)
+         {
+-            if (string.IsNullOrEmpty(name) || !Directory.Exists(folderPath))
+-                return false;
+-
+-            string safeName = SanitizeFileName(name);
+-            foreach (string filePath in Directory.EnumerateFiles(folderPath, "*.xml"))
+-            {
+-                if (string.Equals(Path.GetFileNameWithoutExtension(filePath), safeName, StringComparison.OrdinalIgnoreCase))
+-                    return true;
+-            }
+-            return false;
++            if (string.IsNullOrEmpty(name)) return false;
++            return MhPresetPaths.Find(MhPresetPaths.ReadFiles(GenFilePaths.ConfigFolderPath, folderPath), SanitizeFileName(name)) != null;
+         }
+ 
+--- a/Source/Presets/Biomes/PerBiomePresetManager.cs
++++ b/Source/Presets/Biomes/PerBiomePresetManager.cs
+@@ -83,8 +83,4 @@
+             if (string.IsNullOrEmpty(defName) || string.IsNullOrEmpty(presetName))
+                 return false;
+-            string safeDef = XmlPresetStore<PerBiomePreset>.SanitizeFileName(defName);
+-            string folder = Path.Combine(BasePath, safeDef);
+-            if (!Directory.Exists(folder))
+-                return false;
+             return GetStore(defName).Exists(presetName);
+         }
+--- a/Source/Core/Configuration/ProfileManagerConfiguration.cs
++++ b/Source/Core/Configuration/ProfileManagerConfiguration.cs
+@@ -9,4 +9,5 @@
+ using Planets.Presets.WorldGen;
+ using Planets.Presets.Factions;
++using Planets.Utilities.Serialization;
+ 
+ namespace Planets.Core.Configuration
+@@ -140,15 +141,13 @@
+             // Group by biome
+             // We need to look into the folders to see what exists.
+-            string basePath = Path.Combine(GenFilePaths.ConfigFolderPath, "RealisticPlanetMH_RP2_BiomePresets");
+-            var dir = new DirectoryInfo(basePath);
++            var biomeFolders = MhPresetPaths.BiomeFolders(GenFilePaths.ConfigFolderPath).ToArray();
+             bool foundAny = false;
+ 
+-            if (dir.Exists)
++            if (biomeFolders.Length > 0)
+             {
+                 var defaultPresets = Controller.Settings.defaultPresetPerBiome ?? new Dictionary<string, string>();
+                 
+-                foreach (var subDir in dir.GetDirectories())
++                foreach (string defName in biomeFolders)
+                 {
+-                    string defName = subDir.Name;
+                     var presets = PerBiomePresetManager.GetPresetsForBiome(defName, false);
+                     if (presets.Count > 0)
+@@ -365,5 +364,5 @@
+                 if (Widgets.ButtonText(new Rect(btnRect.x, btnRect.y, 200f, 30f), "Convert Legacy Presets"))
+                 {
+-                    Find.WindowStack.Add(Dialog_MessageBox.CreateConfirmation("Convert all legacy presets to the new Profile & Per-Biome system? This will migrate their data and delete the old files.", () =>
++                    Find.WindowStack.Add(Dialog_MessageBox.CreateConfirmation("Convert all legacy presets to the new Profile & Per-Biome system? Original RP2 files remain read-only. Converted data is saved in MH.", () =>
+                     {
+                         int converted = 0;
+@@ -396,5 +395,4 @@
+                             if (BiomeProfileManager.SaveProfile(newProfile))
+                             {
+-                                BiomePresetManager.DeletePreset(oldPreset.name);
+                                 converted++;
+                             }
+--- a/Source/Presets/Biomes/BiomePresetManager.cs
++++ b/Source/Presets/Biomes/BiomePresetManager.cs
+@@ -10,10 +10,8 @@
+     /// <summary>
+     /// Manages legacy whole-config biome presets stored in <c>RealisticPlanetMH_RP2_BiomePresets_Legacy</c>.
+-    /// Automatically migrates flat XML files out of <c>RealisticPlanetMH_RP2_BiomePresets</c> at startup.
++    /// Flat legacy files are read in place, never migrated or deleted automatically.
+     /// </summary>
+     public static class BiomePresetManager
+     {
+-        private static readonly string PresetFolderPath = Path.Combine(GenFilePaths.ConfigFolderPath, "RealisticPlanetMH_RP2_BiomePresets_Legacy");
+-        private static readonly string SharedFolderPath = Path.Combine(GenFilePaths.ConfigFolderPath, "RealisticPlanetMH_RP2_BiomePresets");
+ 
+         private static readonly XmlPresetStore<BiomePreset> Store;
+@@ -21,5 +19,4 @@
+         static BiomePresetManager()
+         {
+-            MigrateSharedFolder();
+             Store = new XmlPresetStore<BiomePreset>(
+                 "RealisticPlanetMH_RP2_BiomePresets_Legacy",
+@@ -29,47 +26,6 @@
+         }
+ 
+-        /// <summary>
+-        /// Moves flat legacy XML files out of the per-biome preset root folder into <c>RealisticPlanetMH_RP2_BiomePresets_Legacy</c>.
+-        /// </summary>
+-        public static void MigrateSharedFolder()
+-        {
+-            try
+-            {
+-                DirectoryInfo source = new DirectoryInfo(SharedFolderPath);
+-                if (!source.Exists)
+-                    return;
+-
+-                FileInfo[] files = source.GetFiles("*.xml");
+-                if (files.Length == 0)
+-                    return;
+-
+-                Directory.CreateDirectory(PresetFolderPath);
+-                foreach (FileInfo file in files)
+-                {
+-                    string originalName = file.Name;
+-                    string dest = Path.Combine(PresetFolderPath, originalName);
+-                    int suffix = 2;
+-                    while (File.Exists(dest))
+-                    {
+-                        dest = Path.Combine(PresetFolderPath, Path.GetFileNameWithoutExtension(originalName) + "_" + suffix + file.Extension);
+-                        suffix++;
+-                    }
+-
+-                    try
+-                    {
+-                        file.MoveTo(dest);
+-                        RPLog.W($"[Presets] Moved legacy biome preset '{originalName}' to RealisticPlanetMH_RP2_BiomePresets_Legacy.");
+-                    }
+-                    catch (Exception e)
+-                    {
+-                        RPLog.Error($"Failed to move legacy biome preset '{originalName}': {e}");
+-                    }
+-                }
+-            }
+-            catch (Exception e)
+-            {
+-                RPLog.Error($"Failed to migrate legacy biome presets: {e}");
+-            }
+-        }
++        // Original callers retain the method; the read overlay now exposes flat files in place.
++        public static void MigrateSharedFolder() { }
+ 
+         public static List<BiomePreset> GetAllPresets(bool forceRefresh = false) => Store.GetAll(forceRefresh);
+--- a/Source/Compatibility/FernyMods/Worldbuilder_PresetData.cs
++++ b/Source/Compatibility/FernyMods/Worldbuilder_PresetData.cs
+@@ -76,4 +76,5 @@
+         {
+             // Ensure our preset folder exists
++            Planets.Utilities.Serialization.MhPresetPaths.RequireOwnedFolder(GenFilePaths.ConfigFolderPath, PresetFolderPath);
+             DirectoryInfo dir = new DirectoryInfo(PresetFolderPath);
+             if (!dir.Exists)
+@@ -85,5 +86,6 @@
+         private static string GetPresetFilePath(string presetName)
+         {
+-            return Path.Combine(PresetFolderPath, $"RP_{presetName}.xml");
++            Planets.Utilities.Serialization.MhPresetPaths.RequireOwnedFolder(GenFilePaths.ConfigFolderPath, PresetFolderPath);
++            return Path.Combine(PresetFolderPath, $"RP_{Planets.Utilities.Serialization.XmlPresetStore<RealisticPlanetsPresetData>.SanitizeFileName(presetName)}.xml");
+         }
+         
+@@ -97,10 +99,12 @@
+             
+             string filePath = GetPresetFilePath(data.linkedPresetName);
++            string temp = Path.Combine(PresetFolderPath, Guid.NewGuid().ToString("N") + ".tmp");
+             
+             try
+             {
+-                Scribe.saver.InitSaving(filePath, "RealisticPlanetsPreset");
++                Scribe.saver.InitSaving(temp, "RealisticPlanetsPreset");
+                 data.ExposeData();
+                 Scribe.saver.FinalizeSaving();
++                File.Move(temp, filePath, true);
+                 
+                 if (Controller.DebugEnabled)
+@@ -111,6 +115,8 @@
+             catch (Exception e)
+             {
++                Scribe.ForceStop();
+                 RPLog.Error($"[Compat] Failed to save preset data: {e}");
+             }
++            finally { if (File.Exists(temp)) File.Delete(temp); }
+         }
+         
+@@ -121,5 +127,6 @@
+                 
+             string filePath = GetPresetFilePath(presetName);
+-            
++            if (!File.Exists(filePath))
++                filePath = Path.Combine(GenFilePaths.ConfigFolderPath, "RealisticPlanets2_Presets", Path.GetFileName(filePath));
+             if (!File.Exists(filePath))
+             {
+--- a/Source/WorldGen/WorldGenerationOrchestrator.cs
++++ b/Source/WorldGen/WorldGenerationOrchestrator.cs
+@@ -962,4 +962,6 @@
+ 
+                 LogSelectionSummary();
++                try { LogMhClimateSummary(); }
++                catch (Exception ex) { Log.Warning("[MH climate diagnostic] " + ex.Message); }
+                 climateData.bakeRecord.Capture(state.ClimateConfig, state.HydroConfig, "Generation");
+                 climateData.bakeRecord.earthHeightmap = usedEarthHeightmap;
+@@ -1293,4 +1295,43 @@
+         /// Land median and mean of annual rainfall. WS12-13 step 1 reads this line.
+         /// </summary>
++        private void LogMhClimateSummary()
++        {
++            var c = state.ClimateData;
++            var info = Find.World.info;
++            Log.Message($"[MH climate diagnostic] seed={info.seedString}; grid={Planets_GameComponent.subcount}; coverage={info.planetCoverage:P0}; rainfall={info.overallRainfall}; temperature={info.overallTemperature}; baseRain={c.BaseRain:F1}; manualRain={state.ClimateConfig.manualRainfallEnabled.CurrentValue}; oceanEvapCoeff={state.ClimateConfig.oceanEvapCoeff.CurrentValue}; rainThreshold={state.ClimateConfig.rainThreshold.CurrentValue}; twoLayer={state.ClimateConfig.twoLayerMoisture.CurrentValue}; earthHeightmap={usedEarthHeightmap}; fallback={fallbackTileCount}; foreignWins={foreignWinCount}");
++            var fields = new (string Name, float[] Values)[] {
++                ("rain", c.AnnualRainfall), ("physicalRain", c.AdvectedCondensationMm), ("PET", c.PotentialEvapotranspiration), ("AI", c.AridityIndex), ("temperature", c.AnnualMeanTemp), ("drySeasonRain", c.DriestSeasonRainMm)
++            };
++            for (int band = 0; band < 4; band++)
++            {
++                var indices = new List<int>();
++                var counts = new Dictionary<string, int>();
++                for (int i = 0; i < state.TileCount; i++)
++                {
++                    if (c.OceanMask[i]) continue;
++                    float latitude = Mathf.Abs(c.LatitudeSigned[i]) * Mathf.Rad2Deg;
++                    if (band != 0 && Mathf.Min(3, (int)(latitude / 30f) + 1) != band) continue;
++                    indices.Add(i);
++                    var tile = state.Layer.Tiles[i];
++                    string biome = tile.biome?.defName ?? "Unknown";
++                    counts.TryGetValue(biome, out int n); counts[biome] = n + 1;
++                }
++                if (indices.Count == 0) continue;
++                string label = band == 0 ? "all non-ocean" : band == 1 ? "0-30 deg" : band == 2 ? "30-60 deg" : "60-90 deg";
++                var stats = new List<string>();
++                foreach (var field in fields)
++                {
++                    if (field.Values == null || field.Values.Length < state.TileCount) continue;
++                    var v = indices.Select(i => field.Values[i]).Where(float.IsFinite).ToList();
++                    if (v.Count == 0) continue;
++                    v.Sort();
++                    float P(float q) => v[(int)((v.Count - 1) * q)];
++                    stats.Add($"{field.Name} p10/p50/p90={P(.1f):F2}/{P(.5f):F2}/{P(.9f):F2} valid={v.Count}");
++                }
++                Log.Message($"[MH climate diagnostic] {label}; n={indices.Count}; " + string.Join("; ", stats));
++                Log.Message($"[MH biome diagnostic] {label}; " + string.Join(", ", counts.OrderByDescending(k => k.Value).ThenBy(k => k.Key).Select(k => $"{k.Key}={k.Value} ({100.0*k.Value/indices.Count:F2}%)")));
++            }
++        }
++
+         private void AppendLandRainfallLevel(System.Text.StringBuilder report)
+         {

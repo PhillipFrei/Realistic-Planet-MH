@@ -17,6 +17,7 @@ cp -R "$here/publicizer" "$work/publicizer"
 cp -R "$here/audit" "$work/audit"
 python3 "$here/prepare.py" "$root/upstream/RP2" "$work/port"
 python3 "$here/verify.py" "$root/upstream/RP2" "$work/port"
+patch -p1 -d "$work/port" < "$here/patch021.diff"
 dotnet restore "$work/publicizer/publicizer.csproj" "${restore_args[@]}"
 dotnet run --project "$work/publicizer/publicizer.csproj" --no-restore -- "$work/original-refs/Assembly-CSharp.dll" "$work/compile-refs/Assembly-CSharp.dll"
 for p in RealisticPlanets2.csproj MapModeFramework_Shim/MapModeFramework_Shim.csproj; do

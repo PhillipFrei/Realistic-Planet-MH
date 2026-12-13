@@ -1,0 +1,21 @@
+# Realistic Planet MH 0.2.1 – Profile und Klima-Diagnose
+
+Basis: MH 0.2.0 b3949e7d204af68dc7ee79ee473154eee03b939f; RP2 4c070862e59fb4fef1393c183a2d808ea08f1def. Originalcode Kothliim, CC BY-NC-SA 4.0; MMF base nozomemu MIT. Originalquellen bleiben unverändert. Der Port ist weiterhin experimentell.
+
+## Befund aus dem Spieltest
+
+RimWorld 1.7.5028 rev893, Waylith/.NET 10 ARM64, Harmony 3.0.0.0-rc.11. Player.log Zeile 1164: 42 Patchklassen registriert, 3 übersprungen, 0 Fehler. Registrierung bestanden, kein Nachweis aller Hookwirkungen. Zeile 7710: Normal, 5% Abdeckung, Grid 10, 2510 Landtiles, Median 525 mm/Jahr, Mittel 510.8. Zeile 17179: Normal, 100%, Grid 10, 389523 Landtiles, Median 516 mm/Jahr, Mittel 737.8. Andere Mods aktiv, tatsächliche Seeds/erweiterte Einstellungen und Biomverteilung im bisherigen Log nicht vollständig erfasst. Kein eindeutiger Ursachenbeweis. Die RP2-Temperatur-, Feuchte-, Biome- und Hydrologiealgorithmen werden nicht geändert.
+
+## Profilkorrektur
+
+Originale RP2-Fraktions-, Welt-, Biomprofile, individuelle Biom-Presets, ältere flache Biom-Presets und Worldbuilder-Sidecars sind wieder direkt lesbar. Die gemeinsamen Profilmenüs lesen MH-Ordner zuerst, dann die Originalordner. Gleichnamige MH-Dateien (case-insensitive Dateiname) haben Vorrang. Speichern/Überschreiben erzeugt ausschließlich MH-Dateien; Löschen eines nur originalen Profils wird abgelehnt. Nach Löschen einer MH-Kopie erscheint das Original erneut. Alte RP2-Dateien bleiben unverändert, auch bei Legacy-Konvertierung. Es gibt keine automatische Übernahme alter Standardzuordnungen aus den RP2-ModSettings. Die Worldbuilder-Ergänzungsdateien werden nur im zugehörigen Worldbuilder-Ablauf gelesen. Keine automatische Migration der früheren MH-0.1.x-Dateiformate. XML-Root und DTD-Schutz für gemeinsame Store-Profile, temporäre lokale Speicherung; umgeleitete MH-Profilordner werden abgelehnt. Die tatsächlichen Benutzerprofile lagen nicht vor; RimWorld-Scribe und alle Profilaktionen müssen im Spiel geprüft werden.
+
+## Klima-Diagnose
+
+Originales Normal = 1000 mm BaseRain; Slightly high = 1400 mm BaseRain; manueller Override hat Vorrang. Das ist kein Zielwert für den Landmedian. Der physikalische Niederschlag / PET bestimmt den Trockenheitsindex (AI); der publizierte Niederschlag besitzt zusätzlich eine Untergrenzenlogik. MH protokolliert jetzt pro Welt Seed, Grid, Abdeckung, Regen/Temperatur, BaseRain, manuellen Override, Verdunstungskoeffizient, Regenschwelle, Feuchtigkeitsmodell, Earth-Heightmap, Fallbacks und Fremdbiom-Siege. Für Nicht-Ozean-Tiles insgesamt und je 30-Grad-Breitengürtel: P10/P50/P90 von publiziertem und physikalischem Regen, PET, AI, Temperatur, Trockenzeitregen sowie Biomanzahl und Tile-Anteile. Diagnose verändert keine Werte und darf bei einem eigenen Fehler die Generierung nicht abbrechen.
+
+A/B-Test: zwei neue Wegwerfwelten mit identischem Seed (z.B. MH-Klima-01), Grid 10, Abdeckung 100%, gleicher Mod-/DLC-Liste und gleichen sonstigen Normalwerten. Kein altes Welt-/Biomprofil für die Kalibrierung laden; Standardzuordnungen ggf. entfernen, Advanced Climate auf Standard, manuellen Regen ausschalten. A Rainfall Normal, B Rainfall Slightly high. Beide Male bis zur Standortauswahl generieren, Player.log danach hochladen. Optional dritter Vanilla-Vergleich (separat, nicht gleichzeitig mit RP2). Ziel: ausgewogene, physikalisch plausible Klimazonen bei Normal, keine starren Biomquoten. Erst danach Normal-Kalibrierung festlegen. Kein Fix der Trockenheit in 0.2.1 behauptet.
+
+## Technische Nachweise
+
+.NET 10 privater Build mit den vorhandenen echten 1.7-Referenzen: beide DLLs 0 Fehler/0 Warnungen. Cecil-Audit: 269 Typ-, 683 Memberreferenzen, 22 nicht öffentliche Member, 45 Patchklassen, 45 Shim-Forwarder, 0 unaufgelöste Referenzen. 47 portable Profiltests bestanden (synthetische XML, Fake-Scribe, tatsächliche Dateipfade und Schreiboperationen; kein RimWorld-Laufzeittest). Patch auf frisch erzeugtem 0.2.0-Port angewendet und bytegleich mit den getesteten Quelldateien. Installationspaket ersetzt den bisherigen Mod-Ordner vollständig. Kein Zugriff auf tatsächliche Mac-Profilordner; keine Originaldateien oder Spielreferenzen verändert. Kein Vanilla/RP2-Umschalter/Altspielstandmigration; weiterhin neue Testwelten verwenden.
