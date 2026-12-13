@@ -1,0 +1,63 @@
+name: Full RP2 upstream import
+on:
+  push:
+    branches: ['rp2-full-port/rw1.7']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  import:
+    if: github.ref == 'refs/heads/rp2-full-port/rw1.7'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: rp2-full-port/rw1.7
+      - name: Import pinned upstream source and resources once
+        shell: bash
+        run: |
+          set -euo pipefail
+          upstream=4c070862e59fb4fef1393c183a2d808ea08f1def
+          git fetch --no-tags --depth=1 https://github.com/Koth-87/RP2-Public.git "$upstream"
+          test "$(git rev-parse FETCH_HEAD)" = "$upstream"
+          test "$(git rev-parse 'FETCH_HEAD^{tree}')" = 201b8fed31fe7652e1eb9eba22c9ff41b285901a
+          if test -f upstream/RP2/Source/RealisticPlanets2.csproj; then
+            echo "Upstream already imported"
+          else
+            git read-tree --prefix=upstream/RP2/ -u "$upstream"
+            git rm -f upstream/RP2/1.6/Assemblies/MapModeFramework.dll upstream/RP2/1.6/Assemblies/RealisticPlanets2.dll
+            test "$(git ls-files upstream/RP2 | wc -l)" -eq 361
+            git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m 'Import pinned RP2 sources and assets (Kothliim; CC BY-NC-SA 4.0; omit prebuilt DLLs)'
+            git push origin HEAD:refs/heads/rp2-full-port/rw1.7
+          fi
+          python - <<'PY'
+          import subprocess
+          def tree(ref):
+              lines = subprocess.check_output(['git','ls-tree','-r',ref],text=True).splitlines()
+              return {line.split('\t',1)[1]:line.split('\t',1)[0] for line in lines}
+          expected = tree('FETCH_HEAD')
+          for path in ('1.6/Assemblies/MapModeFramework.dll','1.6/Assemblies/RealisticPlanets2.dll'):
+              del expected[path]
+          actual = tree('HEAD:upstream/RP2')
+          assert actual == expected, 'Original source/resource bytes or modes differ'
+          assert len(actual) == 361
+          assert sum(p.endswith('.cs') for p in actual) == 228
+          print('PASS: 361 exact upstream files (228 C#), excluding two old DLLs.')
+          PY
+  original-baseline-build:
+    needs: import
+    runs-on: windows-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: rp2-full-port/rw1.7
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - name: Original baseline compiler check (upstream 1.6 references, NOT the private 1.7 build)
+        run: dotnet build upstream/RP2/Source/RealisticPlanets2.csproj -c Release
