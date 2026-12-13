@@ -1,0 +1,21 @@
+name: Vanilla+ AP03 geometry contracts
+on:
+  push:
+    branches: ['vanilla-plus/0.2.2']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  portable:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - name: Explicit source and reference policy
+        run: python3 vanilla-plus/ap03/policy.py
+      - name: Geometry request, root gate and arithmetic tests (not RimWorld runtime)
+        run: dotnet run --project vanilla-plus/ap03/tests/Tests.csproj -c Release
