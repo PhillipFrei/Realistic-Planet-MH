@@ -11,18 +11,30 @@ assert [x.text for x in about.findall('supportedVersions/li')] == ['1.7']
 assert not list((root/'RealisticPlanetMH').glob('**/Patches/*.xml')), 'Unexpected XML patch'
 allowed = {'PlanetMod.cs','GenerationContext.cs','PlanetRules.cs','WorldPatches.cs','SettlementPatch.cs'}
 assert {p.name for p in (root/'Source').glob('*.cs')} == allowed, 'Review new patch/source files explicitly'
-assert {p.name for p in (root/'Source/Presets').glob('*.cs')} == {'FactionPresetStore.cs','FactionPresetUI.cs'}, 'Review preset sources explicitly'
+assert {p.name for p in (root/'Source/Presets').glob('*.cs')} == {'FactionPresetStore.cs','FactionPresetUI.cs','WorldPresetStore.cs','WorldPresetUI.cs'}, 'Review preset sources explicitly'
 assert 'WorldFactionsUIUtility' in (root/'Source/Presets/FactionPresetUI.cs').read_text(encoding='utf-8'), 'Native faction UI integration missing'
 # The AP09.2a UI is an attributed adaptation, not a released RP2 backend.
 ui = root/'Source/UI/WorldCreationPage.cs'
-assert {p.name for p in (root/'Source/UI').glob('*.cs')} == {'WorldCreationPage.cs'}, 'Review each UI source explicitly'
+assert {p.name for p in (root/'Source/UI').glob('*.cs')} == {'WorldCreationPage.cs','Dialog_AdvancedClimatePreview.cs','Dialog_AdvancedBiomesPreview.cs','Dialog_SaveNativeWorldPreset.cs'}, 'Review each UI source explicitly'
 assert all(t in ui.read_text(encoding='utf-8') for t in ('CC BY-NC-SA 4.0','Original:','Commit:','WorldCreationPage : Page_CreateWorldParams','<CanDoNext>b__20_0')), 'UI provenance or native page contract missing'
 # The namespaced English keys are copied from RP2, with no dangling UI keys.
 import re
 ui_source = ui.read_text(encoding='utf-8')
 keys = {el.tag for el in ET.parse(root/'RealisticPlanetMH/Languages/English/Keyed/RP2WorldCreation.xml').getroot()}
 assert keys and all(k.startswith('MH.RP2.') for k in keys)
-assert set(re.findall(r'"(MH\.RP2\.[A-Za-z0-9_]+)"\.Translate\(', ui_source)) <= keys
+all_ui = '\n'.join(p.read_text(encoding='utf-8') for p in (root/'Source/UI').glob('*.cs')) + (root/'Source/Presets/WorldPresetUI.cs').read_text(encoding='utf-8')
+assert set(re.findall(r'"(MH\.RP2\.[A-Za-z0-9_.]+)"', all_ui)) <= keys
+preview_dir = root/'Source/UI/PreviewConfiguration'
+assert {p.name for p in preview_dir.glob('*.cs')} == {'ClimateConfiguration.cs','HydrologyConfiguration.cs','ConfigValue.cs'}
+for p in [*preview_dir.glob('*.cs'), *(root/'Source/UI').glob('Dialog_*.cs')]:
+ assert all(t in p.read_text(encoding='utf-8') for t in ('CC BY-NC-SA 4.0','Original:','Commit:')), f'Missing preview attribution: {p}'
+for p in preview_dir.glob('*.cs'):
+ staged = (root/'staging/Rp2Bridge/Configuration'/p.name).read_text(encoding='utf-8')
+ expected = staged.replace('namespace RealisticPlanetMH.Rp2Bridge.Configuration','namespace RealisticPlanetMH.UI.PreviewConfiguration').replace('// No modifications to live MH 0.1.0 or any RimWorld game files.','// MH 0.1.5: isolated read-only dialog defaults; no generator hooks or Scribe calls from the UI.')
+ assert p.read_text(encoding='utf-8') == expected, f'Preview configuration diverges from original port: {p}'
+preview = (root/'Source/UI/Dialog_AdvancedClimatePreview.cs').read_text(encoding='utf-8')
+assert 'Controller.Settings' not in preview and 'ResetToDefaults(' not in preview and not re.search(r'CurrentValue\s*=', preview), 'Preview must not modify settings'
+assert 'new Dialog_AdvancedGameConfig()' in ui_source and 'ReadLegacyProfiles' in (root/'Source/Presets/FactionPresetUI.cs').read_text(encoding='utf-8')
 assert 'buttonY - 18f' in ui_source and 'TextAnchor.UpperRight' in ui_source, 'Visible original profile label missing'
 assert 'rightColumn.y += 20f' in ui_source, 'Profile header must not clip'
 assert 'PlanetLayerSettingsDefOf.Surface.settings.subdivisions =' not in ui_source, 'No global subdivision mutation'

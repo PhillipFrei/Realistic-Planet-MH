@@ -85,6 +85,12 @@ Check(WorldCreationGenerationPatch.Finalizer(error,previous)==error && WorldCrea
 var uiFlags=System.Reflection.BindingFlags.Instance|System.Reflection.BindingFlags.NonPublic;
 foreach(var name in new[]{"DrawLeftColumnContent","CalculateLeftColumnHeight","DrawFactionPresetButtons","DoVanillaRainfallSlider","DoTemperatureSlider","DoPopulationSlider","DoLandmarksSlider","DoPollutionSlider","DoCustomBottomButtons"})
  Check(newPageType.GetMethod(name,uiFlags)!=null,"direct RP2 method port "+name);
+Check(typeof(Dialog_AdvancedClimatePreview).BaseType == typeof(Window),"original climate preview window");
+Check(typeof(Dialog_AdvancedBiomesPreview).BaseType == typeof(Window),"original biome preview window");
+Check(typeof(Dialog_SaveNativeWorldPreset).BaseType == typeof(Window),"native world preset save window");
+Check(PatchProcessor.GetOriginalInstructions(newPageType.GetMethod("DrawLeftColumnContent",uiFlags)!).Any(i=>i.opcode==OpCodes.Newobj && i.operand is System.Reflection.ConstructorInfo ctor && ctor.DeclaringType==typeof(Dialog_AdvancedGameConfig)),"native Misc dialog constructor");
+Check(newPageType.GetMethod("ApplyWorldPreset",uiFlags)!=null,"native world preset apply entry");
+Check(PatchProcessor.GetOriginalInstructions(newPageType.GetMethod("ApplyWorldPreset",uiFlags)!).Any(i=>i.Calls(AccessTools.Method(typeof(RealisticPlanetMH.Presets.WorldPresetStore),"ValidateApplication"))),"world profile validates before apply");
 var registrar=typeof(PlanetMod).GetMethod("RegisterPatches",System.Reflection.BindingFlags.Static|System.Reflection.BindingFlags.NonPublic)!;
 Check(PatchProcessor.GetOriginalInstructions(registrar).Any(i=>i.Calls(AccessTools.Method(typeof(Harmony),nameof(Harmony.CreateClassProcessor)))),"class-by-class registration");
 if(args.Length>0) {

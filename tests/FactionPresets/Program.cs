@@ -35,6 +35,18 @@ try {
     var legacy = Path.Combine(dir, "RP2.xml");
     File.WriteAllText(legacy, "<FactionSetupPreset><name>Original</name><description>old</description><savedDateTicks>123</savedDateTicks><factionDefNames><li>Tribe</li><li>Spacer</li><li>Tribe</li></factionDefNames></FactionSetupPreset>");
     var hash = SHA256.HashData(File.ReadAllBytes(legacy));
+    var legacyFolder = Path.Combine(dir, "originals"); Directory.CreateDirectory(legacyFolder);
+    var legacyCopy = Path.Combine(legacyFolder, "Original.xml"); File.Copy(legacy, legacyCopy);
+    var duplicate = Path.Combine(legacyFolder, "SameName.xml"); File.Copy(legacy, duplicate);
+    var malformed = Path.Combine(legacyFolder, "broken.xml"); File.WriteAllText(malformed, "<bad>");
+    int readErrors = 0;
+    var listed = FactionPresetStore.ReadLegacyProfiles(legacyFolder, (_, _) => readErrors++);
+    Check(listed.Count == 2 && listed.All(x => x.Profile.Name == "Original") && listed.Select(x => x.Path).Distinct().Count() == 2, "direct original profiles listed, duplicate names retain distinct paths");
+    Check(readErrors == 1, "bad original does not hide valid profiles");
+    Check(SHA256.HashData(File.ReadAllBytes(legacyCopy)).SequenceEqual(hash) && SHA256.HashData(File.ReadAllBytes(duplicate)).SequenceEqual(hash) && Directory.GetFiles(legacyFolder).Length == 3, "direct listing leaves originals unchanged");
+    Check(FactionPresetStore.ReadLegacyProfiles(Path.Combine(dir, "missing")).Count == 0 && !Directory.Exists(Path.Combine(dir, "missing")), "absent RP2 directory remains absent");
+    File.WriteAllText(duplicate, File.ReadAllText(legacy).Replace("Original", "Changed"));
+    Check(FactionPresetStore.ReadLegacyProfiles(legacyFolder).Any(x => x.Profile.Name == "Changed"), "fresh listing reflects external edits");
     var imported = FactionPresetStore.ReadLegacy(legacy); store.Save(imported);
     Check(new FactionPresetStore(path).Get("Original").DefNames.SequenceEqual(new[]{"Tribe","Spacer","Tribe"}), "RP2 XML import order and duplicates");
     Check(SHA256.HashData(File.ReadAllBytes(legacy)).SequenceEqual(hash), "original bytes unchanged");
@@ -65,4 +77,5 @@ try {
     Reject(() => new FactionPresetStore(legacy), "future schema rejected");
     Check(!Directory.EnumerateFiles(Path.GetDirectoryName(path)!, "*.tmp").Any(), "temporary file cleanup");
     Console.WriteLine($"PASS: {checks} faction preset checks");
+    WorldPresetChecks.Run(dir);
 } finally { Directory.Delete(dir,true); }

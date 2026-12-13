@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.1.5 experimental – AP09 UI – 13.12.2026
+
+- Load original RP2 faction presets directly alongside MH presets, original files read-only.
+- Native world profile Save/Load/Delete/defaults, optional seed and name; separate native schema.
+- Original Advanced menu, read-only climate and loaded-biome previews; native Misc dialog.
+- RP2 generator and unsupported settings remain locked.
+
 ## 0.1.4 experimental – AP09.2a Direktportierung – 13.12.2026
 
 - Direct RP2 drawing methods, original English labels and visible loaded faction preset name.

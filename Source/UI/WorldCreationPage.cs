@@ -38,19 +38,35 @@ public sealed class WorldCreationPage : Page_CreateWorldParams
         if (opened) return;
         opened = true;
         grid = PlanetMod.Settings.Grid;
+        WorldPresetUI.Guard(() => WorldPresetUI.ApplyDefault(this));
     }
     private void ResetAll() => Reset(); // Native Reset and the MH postfix restore defaults.
     internal void ResetExtras(bool initialized)
     {
         planetName = "";
         grid = PlanetMod.Settings.Grid;
-        if (!initialized) return; // First-open default is applied by the existing PreOpen postfix.
+        if (!initialized) return; // First-open defaults are applied by PreOpen.
+        WorldPresetUI.Guard(() => WorldPresetUI.ApplyDefault(this));
         var list = Factions(this);
         FactionPresetUI.Guard(() => {
             FactionPresetUI.State(list);
             var store = FactionPresetUI.Store();
             if (store.DefaultName is { } name) FactionPresetUI.Apply(store.Get(name), list);
         });
+    }
+
+    internal NativeWorldPreset CaptureWorldPreset(string name, string description, bool includeSeedAndName) =>
+        new(name, description, DateTime.Now.Ticks, grid, (int)Rain(this), (int)Temperature(this), (int)Population(this),
+            ModsConfig.BiotechActive ? pollution : null, ModsConfig.OdysseyActive ? (int)Landmarks(this) : null, includeSeedAndName, Seed(this), planetName);
+
+    internal void ApplyWorldPreset(NativeWorldPreset preset, bool autoLoad)
+    {
+        var p = WorldPresetStore.Validate(preset);
+        WorldPresetStore.ValidateApplication(p, ModsConfig.BiotechActive, ModsConfig.OdysseyActive, ModsConfig.IsActive("thereallemon.factioncontrol"), (int)Population(this));
+        grid = p.Grid; Rain(this) = (OverallRainfall)p.Rainfall; Temperature(this) = (OverallTemperature)p.Temperature; Population(this) = (OverallPopulation)p.Population;
+        if (p.Pollution is float pollutionValue) pollution = pollutionValue;
+        if (p.Landmarks is int landmarkValue) Landmarks(this) = (LandmarkDensity)landmarkValue;
+        if (!autoLoad && p.IncludeSeedAndName) { planetName = p.PlanetName; if (!string.IsNullOrEmpty(p.Seed)) Seed(this) = p.Seed; }
     }
 
     public override void DoWindowContents(Rect rect)
@@ -223,7 +239,8 @@ public sealed class WorldCreationPage : Page_CreateWorldParams
         {
             yPos += 40f;
             Widgets.Label(new Rect(0f, yPos, 150f, 30f), "MH.RP2.MiscSettings".Translate());
-            LockedButton(new Rect(150f, yPos, width - 150f, 30f), "Edit".Translate() + "...", "AP09.3: not available yet.");
+            if (Widgets.ButtonText(new Rect(150f, yPos, width - 150f, 30f), "Edit".Translate() + "..."))
+                Find.WindowStack.Add(new Dialog_AdvancedGameConfig());
         }
     }
 
@@ -370,6 +387,7 @@ public sealed class WorldCreationPage : Page_CreateWorldParams
     private void DoWorldGenPresetButtons(float single, float width)
     {
         Widgets.Label(new Rect(0f, single, 150f, 30f), "MH.RP2.WorldPresets".Translate());
+        TooltipHandler.TipRegion(new Rect(0f, single, 150f, 30f), "Native Vanilla settings only. Original RP2 world presets and advanced settings are not yet supported.");
 
         // Calculate button width to fill available space (matching other buttons like "RandomizeSeed")
         float availableWidth = width - 150f; // Label takes 150f
@@ -379,11 +397,11 @@ public sealed class WorldCreationPage : Page_CreateWorldParams
 
         float x = 150f;
 
-        LockedButton(new Rect(x, single, buttonWidth, 28f), "MH.RP2.SaveFactions".Translate(), "AP09.2b pending.");
+        if (Widgets.ButtonText(new Rect(x, single, buttonWidth, 28f), "MH.RP2.SaveFactions".Translate())) WorldPresetUI.Guard(() => WorldPresetUI.SaveMenu(this));
         x += buttonWidth + buttonSpacing;
-        LockedButton(new Rect(x, single, buttonWidth, 28f), "MH.RP2.LoadFactions".Translate(), "AP09.2b pending.");
+        if (Widgets.ButtonText(new Rect(x, single, buttonWidth, 28f), "MH.RP2.LoadFactions".Translate())) WorldPresetUI.Guard(() => WorldPresetUI.LoadMenu(this));
         x += buttonWidth + buttonSpacing;
-        LockedButton(new Rect(x, single, buttonWidth, 28f), "MH.RP2.DeletePreset".Translate(), "AP09.2b pending.");
+        if (Widgets.ButtonText(new Rect(x, single, buttonWidth, 28f), "MH.RP2.DeletePreset".Translate())) WorldPresetUI.Guard(() => WorldPresetUI.DeleteMenu());
     }
 
     private void DoVanillaRainfallSlider(float single, float width)
@@ -648,11 +666,15 @@ public sealed class WorldCreationPage : Page_CreateWorldParams
         float middleStartX = availableStart + buttonGap;
 
         Rect advRect = new Rect(middleStartX, y, middleButtonWidth, bottomButSize.y);
-        LockedButton(advRect, "MH.RP2.Advanced".Translate(), "AP09.3/09.4 pending.");
+        if (Widgets.ButtonText(advRect, "MH.RP2.Advanced".Translate(), true, true, true, null))
+            Find.WindowStack.Add(new FloatMenu([
+                new FloatMenuOption("MH.RP2.Climate".Translate(), () => Find.WindowStack.Add(new Dialog_AdvancedClimatePreview(grid))),
+                new FloatMenuOption("MH.RP2.Biomes".Translate(), () => Find.WindowStack.Add(new Dialog_AdvancedBiomesPreview()))
+            ]));
         float resetX = middleStartX + middleButtonWidth + buttonGap;
         Rect resetClearRect = new Rect(resetX, y, middleButtonWidth, bottomButSize.y);
         if (Widgets.ButtonText(resetClearRect, "MH.RP2.ResetClear".Translate(), true, true, true, null))
-            Find.WindowStack.Add(new FloatMenu([new FloatMenuOption("MH.RP2.ResetAll".Translate(), () => { ResetAll(); SoundDefOf.Tick_Tiny.PlayOneShotOnCamera(null); }), new FloatMenuOption("MH.RP2.SetAsDefaultWorldPreset".Translate(), null), new FloatMenuOption("MH.RP2.ClearDefaultWorldPreset".Translate(), null)]));
+            Find.WindowStack.Add(new FloatMenu([new FloatMenuOption("MH.RP2.ResetAll".Translate(), () => { ResetAll(); SoundDefOf.Tick_Tiny.PlayOneShotOnCamera(null); }), new FloatMenuOption("MH.RP2.SetAsDefaultWorldPreset".Translate(), () => WorldPresetUI.Guard(WorldPresetUI.SetDefaultMenu)), new FloatMenuOption("MH.RP2.ClearDefaultWorldPreset".Translate(), () => WorldPresetUI.Guard(() => WorldPresetUI.Store().SetDefault(null)))]));
         float randomX = middleStartX + (middleButtonWidth * 2) + (buttonGap * 2);
         Rect randomRect = new Rect(randomX, y, middleButtonWidth, bottomButSize.y);
         if (Widgets.ButtonText(randomRect, "MH.RP2.Random".Translate(), true, true, true, null)) RandomizeSupported();

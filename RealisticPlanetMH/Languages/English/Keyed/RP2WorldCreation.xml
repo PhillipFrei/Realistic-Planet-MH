@@ -54,4 +54,36 @@
 <MH.RP2.Temperature_VeryHigh>Very high</MH.RP2.Temperature_VeryHigh>
 <MH.RP2.Temperature_VeryLow>Very low</MH.RP2.Temperature_VeryLow>
 <MH.RP2.WorldPresets>Presets</MH.RP2.WorldPresets>
+<MH.RP2.AdvancedBiomeConfigTitle>Advanced Biome Configuration</MH.RP2.AdvancedBiomeConfigTitle>
+<MH.RP2.AdvancedClimateTitle>Advanced Climate Settings</MH.RP2.AdvancedClimateTitle>
+<MH.RP2.Biomes>Biomes</MH.RP2.Biomes>
+<MH.RP2.Climate>Climate</MH.RP2.Climate>
+<MH.RP2.ClimateSection.BaseRainfallOverride>Base Rainfall Override</MH.RP2.ClimateSection.BaseRainfallOverride>
+<MH.RP2.ClimateSection.CoastalModeration>Coastal Moderation</MH.RP2.ClimateSection.CoastalModeration>
+<MH.RP2.ClimateSection.EvaporationModel>Evaporation Model</MH.RP2.ClimateSection.EvaporationModel>
+<MH.RP2.ClimateSection.HydrologyScale>Hydrology Scale</MH.RP2.ClimateSection.HydrologyScale>
+<MH.RP2.ClimateSection.HydrologyTier2Note>Toggles for aridity-based evaporation, lakes, and rivers are in Mod Options > Features.</MH.RP2.ClimateSection.HydrologyTier2Note>
+<MH.RP2.ClimateSection.LatTempCurve>Latitude Temperature Curve</MH.RP2.ClimateSection.LatTempCurve>
+<MH.RP2.ClimateSection.ManualTempTargets>Manual Temperature Targets</MH.RP2.ClimateSection.ManualTempTargets>
+<MH.RP2.ClimateSection.MoistureTransport>Moisture Transport (Advection)</MH.RP2.ClimateSection.MoistureTransport>
+<MH.RP2.ClimateSection.Monsoon>Monsoon</MH.RP2.ClimateSection.Monsoon>
+<MH.RP2.ClimateSection.OceanCurrents>Ocean Currents</MH.RP2.ClimateSection.OceanCurrents>
+<MH.RP2.ClimateTab.RainfallMoisture>Rainfall: Moisture Transport</MH.RP2.ClimateTab.RainfallMoisture>
+<MH.RP2.ClimateTab.RainfallTerrain>Rainfall: Terrain Effects</MH.RP2.ClimateTab.RainfallTerrain>
+<MH.RP2.DeleteProfile>Delete Profile</MH.RP2.DeleteProfile>
+<MH.RP2.LoadProfile>Load Profile</MH.RP2.LoadProfile>
+<MH.RP2.OrographicSettings>Orographic (Mountain) Settings</MH.RP2.OrographicSettings>
+<MH.RP2.SaveProfile>Save Profile</MH.RP2.SaveProfile>
+<MH.RP2.SearchBiomes>Search biomes...</MH.RP2.SearchBiomes>
+<MH.RP2.ConfirmDeleteWorldGenPreset>Delete world preset "{0}"? This cannot be undone.</MH.RP2.ConfirmDeleteWorldGenPreset>
+<MH.RP2.ConfirmOverwritePreset>A preset named "{0}" already exists. Overwrite it?</MH.RP2.ConfirmOverwritePreset>
+<MH.RP2.Description>Description:</MH.RP2.Description>
+<MH.RP2.IncludeSeedAndName>Include seed and planet name</MH.RP2.IncludeSeedAndName>
+<MH.RP2.NewSave>(New Save)</MH.RP2.NewSave>
+<MH.RP2.NoWorldGenPresetsFound>No world presets found</MH.RP2.NoWorldGenPresetsFound>
+<MH.RP2.PresetName>Name:</MH.RP2.PresetName>
+<MH.RP2.SaveWorldPreset>Save World Preset</MH.RP2.SaveWorldPreset>
+<MH.RP2.SetAsDefaultAutoLoad>Set as default (auto-load on world creation)</MH.RP2.SetAsDefaultAutoLoad>
+<MH.RP2.WorldGenPresetLoaded>Loaded world preset "{0}"</MH.RP2.WorldGenPresetLoaded>
+<MH.RP2.WorldGenPresetSaved>World preset "{0}" saved</MH.RP2.WorldGenPresetSaved>
 </LanguageData>

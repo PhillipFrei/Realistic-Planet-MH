@@ -1,10 +1,10 @@
 # Realistic Planet MH
 
-**Aktueller Build 0.1.4 experimental (AP09.2a):** Direkte Portierung der RP2-Hauptseitenmethoden, mit Vanilla-Weltgenerierung und unverändertem Freigabe-Gate. [Implementierung, Herkunft und Teststatus](docs/AP09_2A_DIRECT_PORT_014.md).
+**Aktueller Build 0.1.5 experimental (AP09.2a):** Direkte RP2-Fraktionsprofilanzeige, native Weltprofile, Advanced-Climate-/Biome-Ansicht und nativer Misc-Dialog. RP2-Backend weiter gesperrt. [Implementierung, Herkunft und Teststatus](docs/AP09_UI_015.md).
 
 **Neuer Entwicklungsauftrag (AP 01–02):** Vollständiger Funktionsumfang von [Realistic Planets 2](https://github.com/Koth-87/RP2-Public), plus ein separat auswählbarer **Vanilla-Klima-/Biommodus** als Standard. Funktionsparität ist weiterhin ein **Entwicklungsziel**; RP2-Backend bleibt gesperrt.
 
-**0.1.4 experimental: privat kompiliert und statisch geprüft, noch nicht im Spiel abgenommen.** Details: [Teststatus](docs/AP09_2A_DIRECT_PORT_014.md). Die gleichnamige Datei TEST_STATUS.md liegt in der Installations-ZIP.
+**0.1.5 experimental: privat kompiliert und statisch geprüft, noch nicht im Spiel abgenommen.** Details: [Teststatus](docs/AP09_UI_015.md). Die gleichnamige Datei TEST_STATUS.md liegt in der Installations-ZIP.
 
 ## Installation und Benutzung
 
