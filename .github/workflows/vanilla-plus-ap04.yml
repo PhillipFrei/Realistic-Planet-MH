@@ -1,0 +1,21 @@
+name: Vanilla+ AP04 UI and profile contracts
+on:
+  push:
+    branches: ['vanilla-plus/0.2.2']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  portable:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - name: Prepare explicit sources from verified Git blobs
+        run: python3 vanilla-plus/ap04/prepare.py "$RUNNER_TEMP/port"
+      - name: Portable profile and geometry tests
+        run: dotnet run --project vanilla-plus/ap04/Tests.csproj -c Release -p:PortSource="$RUNNER_TEMP/port"

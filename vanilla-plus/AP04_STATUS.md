@@ -1,0 +1,25 @@
+# AP04 – Vanilla+ Bedienoberfläche und Profilverwaltung
+
+Stand: 13.12.2026. Basis AP03 f99d381b64bd63351c0095ae42c103499738f8f0. Implementiert und statisch geprüft; noch kein Spieltest und kein Installationspaket. AP02/AP03 bleiben als eigene überprüfbare Zwischenstände erhalten.
+
+## Umsetzung
+
+Reproduzierbares prepare.py überprüft elf Git-Blob-SHAs aus MH 0.1.6 und AP03, übernimmt ausschließlich freigegebene UI-, Profil- und Geometriequellen und erzeugt eine explizite Compile-Allowlist aus 13 C#-Dateien in einer frischen Arbeitskopie. RP2-Originalgenerator, XML-Biome, Pflanzen, Klimapatches, MMF und Kompatibilitätsinitialisierungen werden nicht eingebunden. Keine globalen Def-Änderungen. Oberfläche basiert auf der früheren MH/RP2-Adaption von Kothliim (CC BY-NC-SA 4.0); Attribution bleibt erhalten.
+
+Native Seitenerweiterung: Planetengröße 5–11, Abdeckung 5–100%, Standard 10/100%, Planetenname, Seed, Regen, Temperatur, Bevölkerung, Landmarks/Pollution mit DLC-Gates, native Fraktionsliste und Misc.-Dialog, Save/Load/Delete/Reset und Random-Funktionen. Größenpalette ist experimentell, Freigabe und Performanceprüfung AP05/AP07. Keine zusätzliche Skalierung von Siedlungsdichte. Expliziter Reset stellt native Normalwerte und Standardgeometrie wieder her, ohne gespeicherte Defaults anzuwenden. Defaults werden beim ersten Öffnen der MH-Seite angewandt. Fremde Seitenunterklassen und nicht ersetzte native Seiten bleiben unverändert.
+
+Nur drei zusätzliche UI-Harmony-Patchklassen sind erlaubt: StitchedPages, Reset und der echte native LongEvent-Callback <CanDoNext>b__20_0. Dieser erzeugt den Geometrie-Request auf dem Generierungsthread und entsorgt ihn per Finalizer. Der Name wird nach bestandenem Geometrievertrag vor dem nativen Game.World-Setter übernommen. Insgesamt sechs vorgesehene MH-Patchziele; Rollback eigener Owner bei Registrierungsfehler. Keine PatchAll-Registrierung. AP03-Kern bleibt sonst unverändert.
+
+## Profile
+
+- Alte Original-RP2-Dateien und MH-0.2.1-RP2-Dateien im Lademenü; 0.2.1-Datei hat Vorrang bei gleichem Dateinamen (ohne Groß-/Kleinschreibung). Fraktionsprofile direkt laden; fehlende oder überzählige Factions und szenariogeschützte Factions validieren. Native MH-Fraktionsprofile verwenden weiterhin Config/RealisticPlanetMH/FactionPresets.xml.
+- Weltprofile: vorherige MH-0.1.x-Datei NativeWorldPresets.xml lesend anzeigen. Neue VanillaPlusWorldPresets.xml, Schema 2, Generator Vanilla, Grid, Coverage, native Werte und optionale Identität; Save/Load/Delete/Rename/Default. Keine automatische Übernahme alter RP2-Standardzuordnungen. Alte RP2-Weltprofile anhand ihrer Originalfelder und Scribe-Defaults in native Werte projizieren; beim Laden explizit nur native Parameter anwenden. Gesamte XML per SHA-Archiv bewahren, einschließlich unbekannter/RP2-spezifischer Felder. Bei nicht aktivem DLC dessen Legacy-Werte nicht anwenden. Faction Control darf nicht durch ein Profil überschrieben werden. Originale Dateien unverändert.
+- RP2-spezifische Regler eindeutig inaktiv. Advanced bietet keine RP2-Klimasimulation; alte globale, flache und individuelle Biompreset-Dateien auffindbar und als vollständige Roh-XML archivierbar. Kein aktiver Biomeditor, kein Anwenden von Biompresets auf Vanilla; Worldbuilder-Sidecar-Integration und MMF-Kartenmodi nicht übernommen. Originaldaten bleiben im bisherigen Speicherort. Profil-Schreibpfade prüfen umgeleitete Dateien/Verzeichnisse; XML-DTDs verboten; atomare lokale Speicherung.
+
+## Nachweise
+
+Private .NET 10.0.100 Kompilation gegen echte bereitgestellte 1.7 Assembly-CSharp, Waylith, UnityStubs und Harmony erfolgreich, 0 Fehler/0 Warnungen, zweimal aus getrennten Arbeitskopien. 59 portable Profil-/Geometrieprüfungen (synthetische XML, kein echter Scribe-/Spieltest) bestanden. 30 tatsächliche API-/IL-Prüfungen an Originalspiel-DLL und neuer Assembly bestanden: native vier Enum-Bereiche 0–6, echte Callback-Zuordnung, einmaliger GenerateWorld-Aufruf, explizite UI-/Geometry-Registrierung, Scope-Cleanup, Rollback, keine RP2-/BiomeWorker-/BiomeDef-/WorldGenStep-Referenzen oder Startkomponenten; direkte Feldschreibzugriffe nur erlaubter Name/Seite/Fenster. Reproduzierbarer build-private.sh in separatem Verzeichnis erfolgreich. Alle elf übernommenen Original-Eingabedateien bytegenau per Git-SHA bestätigt. Keine geschützten DLLs auf GitHub veröffentlicht.
+
+## Offen
+
+Mac-Spieltest (Harmony-Laufzeit, Seitenlayout, tatsächliche Weltgenerierung, Profile des Nutzers), Leistungs-/Größenfreigabe, vollständige Klima-/Hilliness-/Biom-Diagnose und Vergleich mit Vanilla, Paketprüfung. AP05 ergänzt diese überprüfbare Diagnose und Testmatrix; AP06 kontrollierte Installations-ZIP mit explizit erlaubter, überprüfter Übersetzung RealisticPlanetMH/Languages/English/Keyed/RP2WorldCreation.xml (keine RP2-Defs). Nicht als fertige Version ausliefern. Keine Spielstandmigration oder gleichzeitige Nutzung alter RP2/MH-Assemblies. AP07 Mac-Abnahme. Kein Zugriff auf tatsächliche Mac-Profilordner; nur Quellcode, Referenzen und synthetische Testdateien geprüft.
