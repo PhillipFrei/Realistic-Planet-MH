@@ -92,7 +92,25 @@ public sealed class FactionPresetStore
         if (list.Elements().Any(e => e.Name != "li" || e.HasElements) || list.Attribute("IsNull") != null) throw new InvalidDataException("Invalid RP2 faction list.");
         return Validate(new(root.Element("name")?.Value ?? "", list.Elements("li").Select(e => e.Value).ToArray(), root.Element("description")?.Value ?? "", (long?)root.Element("savedDateTicks") ?? 0));
     }
+    // RP2 GetAllPresets enumerates the original folder each time Load is opened.
+    // MH uses a read-only XML reader rather than RP2's global Scribe lifecycle.
+    public static IReadOnlyList<(string Path, FactionPreset Profile)> ReadLegacyProfiles(string folder, Action<string, Exception>? onError = null)
+    {
+        var result = new List<(string Path, FactionPreset Profile)>();
+        if (!Directory.Exists(folder)) return result;
+        foreach (var file in Directory.EnumerateFiles(folder, "*.xml").OrderBy(p => p, StringComparer.Ordinal))
+        {
+            try { result.Add((file, ReadLegacy(file))); }
+            catch (Exception ex) { onError?.Invoke(file, ex); }
+        }
+        return result.OrderByDescending(x => x.Profile.SavedDateTicks).ThenBy(x => x.Profile.Name, StringComparer.OrdinalIgnoreCase).ThenBy(x => x.Path, StringComparer.Ordinal).ToArray();
+    }
     // Resolve every entry first. Missing/over-limit entries must never silently change the target.
+    public static string[] ValidateProtectedSelection(IEnumerable<string> names, IReadOnlyDictionary<string, int> minimums)
+    {
+        var counts = names.GroupBy(n => n, StringComparer.Ordinal).ToDictionary(g => g.Key, g => g.Count(), StringComparer.Ordinal);
+        return minimums.Where(k => counts.GetValueOrDefault(k.Key) < k.Value).Select(k => k.Key + " (protected min " + k.Value + ")").OrderBy(x => x, StringComparer.Ordinal).ToArray();
+    }
     public static string[] ValidateSelection(IEnumerable<string> names, IReadOnlyDictionary<string, int> limits)
     {
         var counts = new Dictionary<string, int>(StringComparer.Ordinal);

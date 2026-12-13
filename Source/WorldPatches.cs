@@ -1,5 +1,6 @@
 using System.Reflection;
 using HarmonyLib;
+using RealisticPlanetMH.UI;
 using RimWorld;
 using RimWorld.Planet;
 using UnityEngine;
@@ -12,11 +13,12 @@ public static class GenerateWorldPatch
 {
     public static void Prefix(ref float planetCoverage, out GenerationContext __state)
     {
-        __state = new GenerationContext(PlanetMod.Settings.Grid, PlanetMod.Settings.ScaleSettlements);
+        __state = new GenerationContext(WorldCreationGenerationPatch.Current?.Grid ?? PlanetMod.Settings.Grid, PlanetMod.Settings.ScaleSettlements);
         planetCoverage = 1f;
     }
     public static void Postfix(World __result, GenerationContext __state)
     {
+        if (WorldCreationGenerationPatch.Current?.Name is { } name && !string.IsNullOrWhiteSpace(name)) __result.info.name = name;
         var surface = __result.grid.Surface;
         var expected = PlanetRules.TileCount(__state.Grid);
         if (!__state.Applied || surface.TilesCount != expected || __result.info.planetCoverage != 1f)
@@ -72,7 +74,11 @@ public static class GridPatch
 [HarmonyPatch(typeof(Page_CreateWorldParams), nameof(Page_CreateWorldParams.Reset))]
 public static class CoverageDefaultPatch
 {
-    public static void Postfix(ref float ___planetCoverage) => ___planetCoverage = 1f;
+    public static void Postfix(Page_CreateWorldParams __instance, ref float ___planetCoverage, bool ___initialized)
+    {
+        ___planetCoverage = 1f;
+        if (__instance is WorldCreationPage page) page.ResetExtras(___initialized);
+    }
 }
 
 [HarmonyPatch(typeof(Page_CreateWorldParams), "get_PageTitle")]

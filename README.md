@@ -1,16 +1,16 @@
 # Realistic Planet MH
 
-**Aktueller Build 0.1.0:** schlanker eigenständiger Mod für **RimWorld 1.7** mit kleinen Planeten und unveränderter Vanilla-Weltgenerierung.
+**Aktueller Build 0.1.6 experimental (AP09.2a):** AP09.2b: RP2-Weltprofile direkt anzeigen und verlustfrei archivieren; native Weltprofile umbenennen. RP2-Backend weiter gesperrt. [Implementierung, Herkunft und Teststatus](docs/AP09_WORLD_PROFILES_016.md).
 
-**Neuer Entwicklungsauftrag (AP 01–02):** Vollständiger Funktionsumfang von [Realistic Planets 2](https://github.com/Koth-87/RP2-Public), plus ein separat auswählbarer **Vanilla-Klima-/Biommodus** als Standard. Das ist zunächst ein **Entwicklungsziel**, nicht der Funktionsumfang des aktuellen 0.1.0-Builds.
+**Neuer Entwicklungsauftrag (AP 01–02):** Vollständiger Funktionsumfang von [Realistic Planets 2](https://github.com/Koth-87/RP2-Public), plus ein separat auswählbarer **Vanilla-Klima-/Biommodus** als Standard. Funktionsparität ist weiterhin ein **Entwicklungsziel**; RP2-Backend bleibt gesperrt.
 
-**0.1.0 experimental: kompiliert und automatisiert geprüft, noch nicht im Spiel abgenommen.** Details: [Teststatus](docs/AP07_TESTSTATUS.md). Die gleichnamige Datei TEST_STATUS.md liegt in der Installations-ZIP.
+**0.1.6 experimental: privat kompiliert und statisch geprüft, noch nicht im Spiel abgenommen.** Details: [Teststatus](docs/AP09_WORLD_PROFILES_016.md). Die gleichnamige Datei TEST_STATUS.md liegt in der Installations-ZIP.
 
 ## Installation und Benutzung
 
 1. ZIP entpacken und den enthaltenen Ordner **RealisticPlanetMH** manuell in deinen gewünschten RimWorld-Modordner kopieren.
 2. Harmony für **1.7** und anschließend Realistic Planet MH aktivieren. Kein RP2, Planetsmith oder anderer Planetengrößen-Mod gleichzeitig.
-3. Unter Mod-Einstellungen Größe **7** verwenden; **6** und **8** sind optional. Die Weltparameterseite zeigt MH, Größe und **100 %** an; das Abdeckungsmenü bietet nur 100 %.
+3. Unter Mod-Einstellungen Größe **7** verwenden; **6** und **8** sind optional. Die neue Weltparameterseite erlaubt pro Welt Gitter 6–8; **100 %** Abdeckung bleibt vorerst fest.
 4. Eine **neue Welt** erstellen. Bestehende Welten behalten ihr gespeichertes Gitter. Für Spielstände aus diesem experimentellen Build den Mod vorerst aktiviert lassen.
 
 Paket-ID: `mh.realisticplanetmh`. Installationsordner dauerhaft: `RealisticPlanetMH`. Die ZIP enthält keine Spiel-, Unity- oder Harmony-DLLs; Harmony muss separat installiert sein.
@@ -31,7 +31,7 @@ Bei einer nicht passenden API deaktiviert der Mod seine Patches und protokollier
 - [Herkunft/Lizenzen](docs/AP02_LIZENZ_HERKUNFT.md): RP2 CC BY-NC-SA 4.0; MMF-Original-MIT-Lizenz direkt geprüft; gesonderte Prüfung von Fork-Assets und Attribution vor Übernahme ausstehend.
 - Sicherung der 0.1.0-Quellen: [archive/mh-0.1.0-minimal](https://github.com/PhillipFrei/Realistic-Planet-MH/tree/archive/mh-0.1.0-minimal).
 
-Die AP02-Quelldatei `Source/ClimateModes/WorldClimateMode.cs` enthält nur den **gesperrten** Modusvertrag. Der RP2-Modus ist noch nicht verfügbar; das Einstellungsmenü zeigt ihn nicht an. Es wurde bislang kein fremder RP2-Code übernommen. `main` und der bestehende installierte Mod bleiben unverändert.
+Die AP02-Quelldatei `Source/ClimateModes/WorldClimateMode.cs` enthält nur den **gesperrten** Modusvertrag. Der RP2-Modus ist noch nicht verfügbar; das Einstellungsmenü zeigt ihn nicht an. RP2-UI- und Staging-Anpassungen sind separat mit CC BY-NC-SA 4.0 gekennzeichnet. `main` und der bestehende installierte Mod bleiben unverändert.
 
 ## AP 03.1 – Isolierte RP2-Quellportierung (nur Entwicklungsstand)
 

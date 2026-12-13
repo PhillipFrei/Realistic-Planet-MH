@@ -10,13 +10,15 @@ entries={
  'LICENSE': root/'LICENSE',
  'README.md': root/'README.md',
  'CHANGELOG.md': root/'CHANGELOG.md',
- 'TEST_STATUS.md': root/'docs/AP09_1_UI_012.md',
+ 'TEST_STATUS.md': root/'docs/AP09_WORLD_PROFILES_016.md',
+ 'Languages/English/Keyed/RP2WorldCreation.xml': root/'RealisticPlanetMH/Languages/English/Keyed/RP2WorldCreation.xml',
+ 'RP2-LICENSE.md': root/'third_party/RP2.Portable/LICENSE.md',
 }
-for name in ['BUILD.md','AP01_API_VERIFIED.md','AP06_KOMPATIBILITAET.md','AP04_VANILLA.md','AP07_TESTSTATUS.md','AP09_1_FRAKTIONSPROFILE.md','AP09_1_UI_012.md']:
+for name in ['BUILD.md','AP01_API_VERIFIED.md','AP06_KOMPATIBILITAET.md','AP04_VANILLA.md','AP07_TESTSTATUS.md','AP09_1_FRAKTIONSPROFILE.md','AP09_1_UI_012.md','AP09_2A_WORLD_CREATION_UI.md','AP09_2A_DIRECT_PORT_014.md','UMSETZUNGSPLAN_RP2_DIREKTPORT.md','AP09_UI_015.md','AP09_WORLD_PROFILES_016.md']:
  entries['docs/'+name]=root/'docs'/name
 assert all(p.is_file() for p in entries.values()), 'Build and test before packaging'
 manifest={name:hashlib.sha256(p.read_bytes()).hexdigest() for name,p in entries.items()}
-archive=out/'RealisticPlanetMH-0.1.2-experimental-RW1.7.zip'
+archive=out/'RealisticPlanetMH-0.1.6-experimental-RW1.7.zip'
 with zipfile.ZipFile(archive,'w',zipfile.ZIP_DEFLATED) as z:
  for name,p in sorted(entries.items()):
   info=zipfile.ZipInfo('RealisticPlanetMH/'+name,(2026,12,11,0,0,0))

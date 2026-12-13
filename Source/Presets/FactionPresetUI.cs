@@ -39,7 +39,7 @@ public static class FactionPresetMenuPatch
             Action[] actions = [() => FactionPresetUI.SaveMenu(factions), () => FactionPresetUI.LoadMenu(factions), () => FactionPresetUI.DeleteMenu(factions), () => FactionPresetUI.ResetMenu(factions)];
             for (int i = 0; i < labels.Length; i++)
                 if (Widgets.ButtonText(new Rect(rect.x + i * (width + 5f), y, width, 28f), labels[i])) FactionPresetUI.Guard(actions[i]);
-            if (state.LoadedName is { } name)
+            if (state.LoadedName is { } name && state.LoadedDefNames is { } saved && saved.SequenceEqual(factions.Select(f => f.defName)))
             {
                 Text.Font = GameFont.Tiny; Text.Anchor = TextAnchor.UpperRight;
                 GUI.color = new Color(.8f, .8f, .8f);
@@ -54,9 +54,13 @@ public static class FactionPresetMenuPatch
 public static class FactionPresetDefaultPatch
 {
     public static void Prefix(bool ___initialized, out bool __state) => __state = !___initialized;
-    public static void Postfix(bool __state, List<FactionDef> ___factions)
+    public static void Postfix(Page_CreateWorldParams __instance, bool __state, List<FactionDef> ___factions)
     {
         if (!__state) return;
+        if (__instance is not RealisticPlanetMH.UI.WorldCreationPage) {
+            Log.Message("[Realistic Planet MH] Native/third-party world creation page fallback: " + __instance.GetType().FullName);
+            if (__instance.GetType() != typeof(Page_CreateWorldParams)) return;
+        }
         FactionPresetUI.Guard(() => {
             FactionPresetUI.State(___factions); // capture native defaults before loading profile
             var store = FactionPresetUI.Store();
@@ -71,6 +75,7 @@ internal static class FactionPresetUI
     {
         public readonly FactionDef[] NativeDefaults = initial.ToArray();
         public string? LoadedName;
+        public string[]? LoadedDefNames;
     }
     private static readonly ConditionalWeakTable<List<FactionDef>, PageState> States = new();
     internal static PageState State(List<FactionDef> list) => States.GetValue(list, x => new(x));
@@ -89,7 +94,13 @@ internal static class FactionPresetUI
         if (errors.Length != 0) throw new InvalidOperationException("Profile not applied: " + string.Join(", ", errors));
         var resolved = p.DefNames.Select(n => defs[n]).ToArray();
         var state = State(target);
-        target.Clear(); target.AddRange(resolved); state.LoadedName = p.Name;
+        // Native DoRow prevents removing scenario-protected factions; hidden initial rows are not editable either.
+        var protectedDefs = Find.Scenario.AllParts.Select(part => part.def.preventRemovalOfFaction).Where(d => d != null).ToHashSet();
+        var minimums = state.NativeDefaults.Where(d => !d.displayInFactionSelection || protectedDefs.Contains(d)).GroupBy(d => d.defName).ToDictionary(g => g.Key, g => g.Count(), StringComparer.Ordinal);
+        foreach (var group in target.Where(d => protectedDefs.Contains(d)).GroupBy(d => d.defName)) minimums[group.Key] = Math.Max(minimums.GetValueOrDefault(group.Key), group.Count());
+        var protectedErrors = FactionPresetStore.ValidateProtectedSelection(p.DefNames, minimums);
+        if (protectedErrors.Length != 0) throw new InvalidOperationException("Profile not applied: " + string.Join(", ", protectedErrors));
+        target.Clear(); target.AddRange(resolved); state.LoadedName = p.Name; state.LoadedDefNames = resolved.Select(f => f.defName).ToArray();
         Log.Message($"[Realistic Planet MH] Faction profile loaded: {p.Name}, {resolved.Length} entries.");
         Messages.Message($"Loaded '{p.Name}' ({target.Count(f => f.displayInFactionSelection)} factions).", MessageTypeDefOf.TaskCompletion, false);
     }
@@ -98,12 +109,13 @@ internal static class FactionPresetUI
     private static void Menu(List<FloatMenuOption> opts) { if (opts.Count == 0) opts.Add(new FloatMenuOption("No faction presets found", null)); Find.WindowStack.Add(new FloatMenu(opts)); }
     private static void Confirm(string text, Action action) => Find.WindowStack.Add(Dialog_MessageBox.CreateConfirmation(text, () => Guard(action), true));
     private static void Name(string initial, Action<string> action) => Find.WindowStack.Add(new ProfileNameWindow(initial, action));
-    private static FloatMenuOption ProfileOption(FactionPreset p, FactionPresetStore store, Action action)
+    private static FloatMenuOption ProfileOption(FactionPreset p, FactionPresetStore store, Action action, string? source = null)
     {
         var defs = Available(); var errors = Errors(p, defs);
         int visible = p.DefNames.Count(n => defs.TryGetValue(n, out var d) && d.displayInFactionSelection);
-        string label = p.Name + (StringComparer.OrdinalIgnoreCase.Equals(p.Name, store.DefaultName) ? " (Default)" : "") + (errors.Length == 0 ? $" ({visible} factions)" : " (missing/unavailable factions)");
+        string label = p.Name + (source == null && StringComparer.OrdinalIgnoreCase.Equals(p.Name, store.DefaultName) ? " (Default)" : "") + (errors.Length == 0 ? $" ({visible} factions)" : " (missing/unavailable factions)");
         string tip = p.Description + (errors.Length == 0 ? "" : "\n" + string.Join("\n", errors)) + (p.SavedDateTicks == 0 ? "" : "\nSaved: " + new DateTime(p.SavedDateTicks).ToString("yyyy-MM-dd HH:mm"));
+        if (source != null) { label += " [RP2: " + Path.GetFileName(source) + "]"; tip += "\nOriginal RP2 profile (read-only). Save a new MH profile to edit or make it the default."; }
         var option = Option(label, action); option.tooltip = new TipSignal(tip); return option;
     }
     internal static void SaveMenu(List<FactionDef> target)
@@ -115,7 +127,12 @@ internal static class FactionPresetUI
     internal static void LoadMenu(List<FactionDef> target)
     {
         var store = Store(); var opts = store.Profiles.Select(p => ProfileOption(p, store, () => Apply(Store().Get(p.Name), target))).ToList();
-        opts.Add(Option("Import RP2 profiles...", Import)); Menu(opts);
+        foreach (var entry in FactionPresetStore.ReadLegacyProfiles(LegacyFolder, (file, ex) => Log.Warning("[Realistic Planet MH] Cannot read RP2 profile " + Path.GetFileName(file) + ": " + ex.Message)))
+        {
+            var file = entry.Path;
+            opts.Add(ProfileOption(entry.Profile, store, () => Apply(FactionPresetStore.ReadLegacy(file), target), file));
+        }
+        Menu(opts);
     }
     internal static void DeleteMenu(List<FactionDef> target)
     {
@@ -129,6 +146,7 @@ internal static class FactionPresetUI
         }),
         Option("Set as Default...", () => { var s = Store(); Menu(s.Profiles.Select(p => ProfileOption(p, s, () => Store().SetDefault(p.Name))).ToList()); }),
         Option("Clear Default", () => Store().SetDefault(null)),
+        Option("Copy RP2 profile to MH...", Import),
         Option("Rename preset...", () => { var s = Store(); Menu(s.Profiles.Select(p => ProfileOption(p, s, () => Name(p.Name, n => { Store().Rename(p.Name, n); if (StringComparer.OrdinalIgnoreCase.Equals(State(target).LoadedName, p.Name)) State(target).LoadedName = n; }))).ToList()); })
     ]);
     private static void Import()
