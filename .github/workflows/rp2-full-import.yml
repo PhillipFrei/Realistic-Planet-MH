@@ -1,4 +1,4 @@
-name: Full RP2 upstream import
+name: Full RP2 source and baseline checks
 on:
   push:
     branches: ['rp2-full-port/rw1.7']
@@ -6,16 +6,16 @@ on:
 permissions:
   contents: read
 jobs:
-  import:
-    if: github.ref == 'refs/heads/rp2-full-port/rw1.7'
+  verify-source:
     runs-on: ubuntu-latest
-    permissions:
-      contents: write
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: rp2-full-port/rw1.7
-      - name: Import pinned upstream source and resources once
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.x'
+      - name: Verify pinned upstream tree and prepare the isolated 1.7 port
         shell: bash
         run: |
           set -euo pipefail
@@ -23,15 +23,6 @@ jobs:
           git fetch --no-tags --depth=1 https://github.com/Koth-87/RP2-Public.git "$upstream"
           test "$(git rev-parse FETCH_HEAD)" = "$upstream"
           test "$(git rev-parse 'FETCH_HEAD^{tree}')" = 201b8fed31fe7652e1eb9eba22c9ff41b285901a
-          if test -f upstream/RP2/Source/RealisticPlanets2.csproj; then
-            echo "Upstream already imported"
-          else
-            git read-tree --prefix=upstream/RP2/ -u "$upstream"
-            git rm -f upstream/RP2/1.6/Assemblies/MapModeFramework.dll upstream/RP2/1.6/Assemblies/RealisticPlanets2.dll
-            test "$(git ls-files upstream/RP2 | wc -l)" -eq 361
-            git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m 'Import pinned RP2 sources and assets (Kothliim; CC BY-NC-SA 4.0; omit prebuilt DLLs)'
-            git push origin HEAD:refs/heads/rp2-full-port/rw1.7
-          fi
           python - <<'PY'
           import subprocess
           def tree(ref):
@@ -41,20 +32,19 @@ jobs:
           for path in ('1.6/Assemblies/MapModeFramework.dll','1.6/Assemblies/RealisticPlanets2.dll'):
               del expected[path]
           actual = tree('HEAD:upstream/RP2')
-          assert actual == expected, 'Original source/resource bytes or modes differ'
+          assert actual == expected
           assert len(actual) == 361
           assert sum(p.endswith('.cs') for p in actual) == 228
           print('PASS: 361 exact upstream files (228 C#), excluding two old DLLs.')
           PY
+          python full-port/prepare.py upstream/RP2 "$RUNNER_TEMP/port"
+          python full-port/verify.py upstream/RP2 "$RUNNER_TEMP/port"
   original-baseline-build:
-    needs: import
+    needs: verify-source
     runs-on: windows-latest
-    permissions:
-      contents: read
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: rp2-full-port/rw1.7
           persist-credentials: false
       - uses: actions/setup-dotnet@v4
         with:
