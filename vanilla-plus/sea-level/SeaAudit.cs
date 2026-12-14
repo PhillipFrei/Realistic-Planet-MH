@@ -1,0 +1,23 @@
+using Mono.Cecil;
+using Mono.Cecil.Cil;
+using var asm=AssemblyDefinition.ReadAssembly(args[0]);
+using var reference=AssemblyDefinition.ReadAssembly(args[1]);
+var types=asm.MainModule.Types;int count=0;
+void Check(bool ok,string name){if(!ok)throw new Exception(name);count++;Console.WriteLine("PASS "+name);}
+TypeDefinition T(string name)=>types.Single(t=>t.Name==name);
+MethodDefinition M(string type,string method)=>T(type).Methods.Single(m=>m.Name==method);
+int Calls(MethodDefinition m,string type,string method)=>m.Body.Instructions.Count(i=>i.Operand is MethodReference r&&r.DeclaringType.Name==type&&r.Name==method);
+var post=M("GeometryHooks","WorldPostfix");var capture=M("WorldDiagnostics","Capture");
+Check(Calls(post,"WorldDiagnostics","Capture")==2&&capture.Parameters.Count==6,"scoped and unscoped observation");
+Check(post.Body.Instructions.Any(i=>i.Operand is FieldReference f&&f.Name=="Elevation"&&i.OpCode.Code==Code.Ldfld),"actual scope supplied");
+Check(Calls(post,"ElevationScope","Verify")==1&&post.Body.Instructions.ToList().FindIndex(i=>i.Operand is MethodReference r&&r.Name=="Verify")<post.Body.Instructions.ToList().FindLastIndex(i=>i.Operand is MethodReference r&&r.Name=="Capture"),"observation after successful contract");
+Check(Calls(capture,"SeaDiagnostics","Report")==1&&Calls(capture,"WaterMetrics","Report")==1&&Calls(capture,"WaterMetrics","Add")==1,"one read-only observation per tile");
+Check(capture.Body.ExceptionHandlers.Any(h=>h.HandlerType==ExceptionHandlerType.Catch),"diagnostic exception isolation");
+Check(Calls(M("SeaDiagnostics","Report"),"ElevationScope","get_AppliedCount")==1,"actual applied count");
+Check(Calls(M("WaterMetrics","Add"),"Single","IsFinite")==1,"finite all-tile heights");
+var methods=new[]{T("WorldDiagnostics"),T("SeaDiagnostics"),T("WaterMetrics")}.SelectMany(t=>t.Methods).Where(m=>m.HasBody).ToArray();
+Check(!methods.SelectMany(m=>m.Body.Instructions).Any(i=>i.Operand is MemberReference r&&(r.DeclaringType?.FullName=="Verse.Rand"||r.DeclaringType?.FullName=="UnityEngine.Random")),"no diagnostic RNG");
+Check(!methods.SelectMany(m=>m.Body.Instructions).Any(i=>(i.OpCode.Code==Code.Stfld||i.OpCode.Code==Code.Stsfld)&&i.Operand is FieldReference f&&f.DeclaringType.Scope is AssemblyNameReference a&&a.Name=="Assembly-CSharp"),"no diagnostic game field writes");
+Check(Calls(M("GeometryHooks","Install"),"Harmony","Patch")==4&&Calls(M("UiHooks","Install"),"Harmony","CreateClassProcessor")==1,"unchanged registrations");
+Check(reference.MainModule.Types.All(t=>t.Name!="SeaDiagnostics"&&t.Name!="ElevationScope"&&t.Name!="WaterMetrics")&&reference.MainModule.Types.Single(t=>t.Name=="WorldDiagnostics").Methods.Single(m=>m.Name=="Capture").Parameters.Count==4,"reference remains independent schema 1");
+Console.WriteLine($"PASS AP05-023: {count} compiled diagnostic IL checks (static only)");
