@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LanguageData>
+  <!-- Original RP2 labels by Kothliim, CC BY-NC-SA 4.0. Normal and tooltip remain in RP2WorldCreation.xml. -->
+  <MH.RP2.SeaLevel_Low>Low</MH.RP2.SeaLevel_Low>
+  <MH.RP2.SeaLevel_SlightlyHigh>Slightly high</MH.RP2.SeaLevel_SlightlyHigh>
+  <MH.RP2.SeaLevel_EarthLike>Earth-like</MH.RP2.SeaLevel_EarthLike>
+  <MH.RP2.SeaLevel_High>Very high</MH.RP2.SeaLevel_High>
+</LanguageData>
