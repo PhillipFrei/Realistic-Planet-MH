@@ -1,7 +1,7 @@
 using System;
 namespace RealisticPlanetMH.VanillaPlus;
 
-// Original RP2 serialized identities; policy belongs to AP03, not the scope.
+// Original RP2 serialized identities; never reorder or rename.
 public enum SeaLevel { Low = 0, Normal = 1, SlightlyHigh = 2, EarthLike = 3, High = 4 }
 
 internal sealed class ElevationTransform
@@ -16,13 +16,27 @@ internal sealed class ElevationTransform
             throw new ArgumentOutOfRangeException(nameof(scale), "Invalid elevation transform");
         Scale = scale; Bias = bias;
     }
-    internal static ElevationTransform Resolve(SeaLevel level) => level switch
+    // Nominal native noise range, verified against RimWorld 1.7 IL.
+    internal const double NativeMin = -500d, NativeMax = 5000d;
+    // Initial calibration: original RP2 minima scaled by 5000/9000.
+    // This is a relative height mapping, not a measured ocean-area target.
+    internal static double TargetMinimum(SeaLevel level) => level switch
     {
-        SeaLevel.Normal => Identity,
-        SeaLevel.Low or SeaLevel.SlightlyHigh or SeaLevel.EarthLike or SeaLevel.High =>
-            throw new NotSupportedException("AP02: non-neutral sea levels await AP03 calibration"),
+        SeaLevel.Low => -600d * NativeMax / 9000d,
+        SeaLevel.Normal => NativeMin,
+        SeaLevel.SlightlyHigh => -1200d * NativeMax / 9000d,
+        SeaLevel.EarthLike => -1500d * NativeMax / 9000d,
+        SeaLevel.High => -2000d * NativeMax / 9000d,
         _ => throw new ArgumentOutOfRangeException(nameof(level))
     };
+    internal static ElevationTransform Resolve(SeaLevel level)
+    {
+        if (level == SeaLevel.Normal) return Identity;
+        double minimum = TargetMinimum(level);
+        double scale = (NativeMax - minimum) / (NativeMax - NativeMin);
+        double bias = minimum - scale * NativeMin;
+        return new ElevationTransform(scale, bias);
+    }
 }
 
 // Owned by one active GenerateWorld invocation, not by global Defs or settings.

@@ -30,7 +30,7 @@ def extend(dest):
         ('internal readonly RootGate Gate = new();', 'internal readonly RootGate Gate = new();\n        internal readonly ElevationScope Elevation = new(request.Elevation);\n        internal WorldGrid? RootGrid;'),
         ('            harmony.Patch(world,', '            var elevation = ElevationNoiseHook.Bind();\n            harmony.Patch(world,'),
         ('            harmony.Patch(direct, prefix: Hook(nameof(GridPrefix)));', '            harmony.Patch(direct, prefix: Hook(nameof(GridPrefix)));\n            harmony.Patch(elevation, postfix: new HarmonyMethod(typeof(ElevationNoiseHook), nameof(ElevationNoiseHook.Postfix)) { priority = Priority.Last });'),
-        ('[Realistic Planet MH AP03] Geometry-only hooks registered: 3 targets. No RP2 generator.', '[Realistic Planet MH 0.2.3 AP02] Geometry and local elevation hooks registered: 4 targets. Non-neutral policy not yet enabled.'),
+        ('[Realistic Planet MH AP03] Geometry-only hooks registered: 3 targets. No RP2 generator.', '[Realistic Planet MH 0.2.3 AP03] Geometry and local elevation hooks registered: 4 targets. Sea-level policy available; UI still neutral.'),
         ('        if (!string.IsNullOrWhiteSpace(r.Name))', '        __state.Elevation.Verify(surface);\n        if (!string.IsNullOrWhiteSpace(r.Name))'),
         (' && overrideViewCenter.HasValue && overrideViewAngle.HasValue);', ' && overrideViewCenter.HasValue && overrideViewAngle.HasValue);\n        if (__state) active.RootGrid = __instance;'),
         ('    private static void GridPrefix(', '''    internal static void ApplyElevation(WorldGenStep_Terrain terrain, PlanetLayer layer)
@@ -58,4 +58,4 @@ if __name__ == '__main__':
     if dest.exists() or dest.is_relative_to(ROOT.resolve()): raise ValueError('Require fresh external build directory')
     subprocess.run([sys.executable, str(ROOT / 'vanilla-plus/ap05/prepare.py'), str(dest)], check=True)
     extend(dest)
-    print('PASS AP02 explicit scoped elevation extension')
+    print('PASS AP03 explicit scoped elevation extension')
