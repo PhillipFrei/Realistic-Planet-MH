@@ -1,0 +1,35 @@
+
+// AP02 exact native noise contract and scoped integration (no runtime claim).
+const string terrainType = "RimWorld.Planet.WorldGenStep_Terrain", moduleType = "Verse.Noise.ModuleBase", scaleType = "Verse.Noise.ScaleBias";
+var terrain = g.GetType(terrainType);
+var setup = Method(terrainType,"SetupElevationNoise",layer);
+var noise = terrain.Fields.Single(f=>f.Name=="noiseElevation");
+Check(setup.IsPrivate && !setup.IsStatic && setup.ReturnType.FullName=="System.Void","private local elevation setup");
+Check(noise.IsPrivate && !noise.IsStatic && !noise.IsInitOnly && noise.FieldType.FullName==moduleType,"writable local noise field only");
+var range = terrain.Fields.Single(f=>f.Name=="ElevationRange");
+Check(range.IsStatic && range.IsInitOnly && range.FieldType.FullName=="Verse.FloatRange","native range is readonly static");
+var init = Method(terrainType,".cctor").Body.Instructions.Single(i=>i.OpCode.Code==Code.Stsfld && i.Operand is FieldReference f && f.Name=="ElevationRange");
+Check(init.Previous.OpCode.Code==Code.Newobj && Equals(init.Previous.Previous.Operand,5000f) && Equals(init.Previous.Previous.Previous.Operand,-500f),"native elevation range -500/5000");
+var lastStore = setup.Body.Instructions.Last(i=>i.OpCode.Code==Code.Stfld && i.Operand is FieldReference f&&f.Name==noise.Name);
+Check(lastStore.Previous.Operand is MethodReference c && c.DeclaringType.FullName==scaleType && c.Name==".ctor" && lastStore.Next.OpCode.Code==Code.Ret,"native final noise affine transform");
+var nativeFresh = Method(terrainType,"GenerateFresh","System.String",layer);
+Check(Calls(nativeFresh,terrainType,"SetupElevationNoise")==1 && Calls(nativeFresh,"RimWorld.Planet.WorldGenStep_Tiles","GenerateFresh")==1,"native terrain calls elevation setup once then tile loop");
+Check(Method(terrainType,"GenerateTileFor","RimWorld.Planet.PlanetTile",layer).Body.Instructions.Any(i=>i.OpCode.Code==Code.Ldfld && i.Operand is FieldReference f && f.Name==noise.Name),"native tile reads local noise");
+var scaleCtor=Method(scaleType,".ctor","System.Double","System.Double",moduleType);
+Check(scaleCtor.IsPublic && Calls(scaleCtor,scaleType,"set_Scale")==1 && Calls(scaleCtor,scaleType,"set_Bias")==1,"native ScaleBias binding");
+var getValue=Method(scaleType,"GetValue","System.Double","System.Double","System.Double").Body.Instructions;
+Check(getValue.Select(i=>i.OpCode.Code).SequenceEqual(new[]{Code.Ldarg_0,Code.Ldfld,Code.Ldc_I4_0,Code.Ldelem_Ref,Code.Ldarg_1,Code.Ldarg_2,Code.Ldarg_3,Code.Callvirt,Code.Ldarg_0,Code.Ldfld,Code.Mul,Code.Ldarg_0,Code.Ldfld,Code.Add,Code.Ret}) && ((FieldReference)getValue[9].Operand).Name=="scale" && ((FieldReference)getValue[12].Operand).Name=="bias","ScaleBias computes source * scale + bias");
+var elevationHook=types.Single(t=>t.Name=="ElevationNoiseHook");
+var bind=elevationHook.Methods.Single(m=>m.Name=="Bind");
+Check(bind.Body.Instructions.Any(i=>Equals(i.Operand,"SetupElevationNoise")) && bind.Body.Instructions.Any(i=>Equals(i.Operand,"noiseElevation")) && Calls(bind,"HarmonyLib.AccessTools","FieldRefAccess")==1,"one local private field binding");
+var adapter=elevationHook.Methods.Single(m=>m.Name=="Apply");
+Check(Calls(adapter,scaleType,".ctor")==1 && adapter.Body.Instructions.Count(i=>i.OpCode.Code==Code.Stind_Ref)==1,"one local instance field replacement");
+var terrainInvocations=types.SelectMany(t=>t.Methods).Where(m=>m.HasBody).Where(m=>m.Body.Instructions.Any(i=>i.Operand is MethodReference r && r.FullName=="!1& HarmonyLib.AccessTools/FieldRef`2<RimWorld.Planet.WorldGenStep_Terrain,Verse.Noise.ModuleBase>::Invoke(!0)")).ToArray();
+Check(terrainInvocations.SequenceEqual(new[]{adapter}),"terrain FieldRef invocation exclusively in adapter");
+Check(Calls(install,elevationHook.FullName,"Bind")==1 && Calls(install,"HarmonyLib.Harmony","Patch")==4,"explicit seventh target including UI");
+var geometryHooks=types.Single(t=>t.Name=="GeometryHooks");
+var scopeType=types.Single(t=>t.Name=="ElevationScope");
+Check(Calls(geometryHooks.Methods.Single(m=>m.Name=="ApplyElevation"),scopeType.FullName,"Apply")==1 && Calls(geometryHooks.Methods.Single(m=>m.Name=="WorldPostfix"),scopeType.FullName,"Verify")==1,"generation-scoped apply and completion contract");
+Check(!types.SelectMany(t=>t.Methods).Where(m=>m.HasBody).SelectMany(m=>m.Body.Instructions).Any(i=>i.OpCode.Code==Code.Stsfld && i.Operand is FieldReference f && f.DeclaringType.Scope is AssemblyNameReference a&&a.Name=="Assembly-CSharp"),"no static game-field writes");
+Check(!Types(new[]{elevationHook,scopeType,types.Single(t=>t.Name=="ElevationTransform")}).SelectMany(t=>t.Methods).Where(m=>m.HasBody).SelectMany(m=>m.Body.Instructions).Any(i=>i.Operand is MemberReference r&&(r.DeclaringType?.FullName=="Verse.Rand"||r.DeclaringType?.FullName=="UnityEngine.Random")),"no new RNG");
+Console.WriteLine($"PASS AP02: {count} total actual game API and mod/reference IL checks (static only)");

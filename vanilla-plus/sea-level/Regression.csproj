@@ -1,0 +1,4 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup><TargetFramework>net10.0</TargetFramework><OutputType>Exe</OutputType><ImplicitUsings>enable</ImplicitUsings><Nullable>enable</Nullable><EnableDefaultCompileItems>false</EnableDefaultCompileItems><NuGetAudit>false</NuGetAudit></PropertyGroup>
+  <ItemGroup><Compile Include="../ap04/Tests.cs"/><Compile Include="$(PortSource)/FactionPresetStore.cs"/><Compile Include="$(PortSource)/WorldPresetStore.cs"/><Compile Include="$(PortSource)/LegacyProfiles.cs"/><Compile Include="$(PortSource)/Rp2WorldPresetArchive.cs"/><Compile Include="$(PortSource)/Geometry.cs"/><Compile Include="$(PortSource)/ElevationScope.cs"/></ItemGroup>
+</Project>

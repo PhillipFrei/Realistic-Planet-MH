@@ -1,0 +1,23 @@
+name: Vanilla+ 0.2.3 AP02 scoped elevation contracts
+on:
+  push:
+    branches: ['vanilla-plus/0.2.3']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  portable:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - name: Prepare explicit sources
+        run: python3 vanilla-plus/sea-level/prepare.py "$RUNNER_TEMP/port"
+      - name: AP02 module and scope tests
+        run: dotnet run --project vanilla-plus/sea-level/Tests.csproj -c Release -p:PortSource="$RUNNER_TEMP/port"
+      - name: AP04 regression on AP02 sources
+        run: dotnet run --project vanilla-plus/sea-level/Regression.csproj -c Release -p:PortSource="$RUNNER_TEMP/port"
