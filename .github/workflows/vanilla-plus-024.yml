@@ -1,0 +1,37 @@
+name: Vanilla+ 0.2.4 faction normalization and regression
+on:
+  push:
+    branches: ['vanilla-plus/0.2.4']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  portable:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.x'
+      - name: Prepare explicit sources
+        run: python3 vanilla-plus/sea-level/ap05.py "$RUNNER_TEMP/port"
+      - name: Apply pinned faction normalization overlay
+        run: python3 vanilla-plus/sea-level/apply_faction_fix.py "$RUNNER_TEMP/port" vanilla-plus/sea-level/ProfileTests.cs
+      - name: Prepare pinned previous regression with schema 3 expectation
+        run: python3 vanilla-plus/sea-level/ap04.py --regression "$RUNNER_TEMP/RegressionTests.cs"
+      - name: AP03 calibration and scope regression
+        run: dotnet run --project vanilla-plus/sea-level/Tests.csproj -c Release -p:PortSource="$RUNNER_TEMP/port"
+      - name: Previous profile and geometry regression
+        run: dotnet run --project vanilla-plus/sea-level/RegressionV3.csproj -c Release -p:PortSource="$RUNNER_TEMP/port" -p:RegressionSource="$RUNNER_TEMP/RegressionTests.cs"
+      - name: AP04 schema and legacy projection
+        run: dotnet run --project vanilla-plus/sea-level/ProfileTests.csproj -c Release -p:PortSource="$RUNNER_TEMP/port"
+      - name: AP05 diagnostic contracts
+        run: dotnet run --project vanilla-plus/sea-level/SeaTests.csproj -c Release -p:PortSource="$RUNNER_TEMP/port"
+      - name: AP05 comparison contracts
+        working-directory: vanilla-plus/sea-level
+        run: python3 -m unittest -v test_sea_compare
