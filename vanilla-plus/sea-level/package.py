@@ -7,7 +7,7 @@ ROOT = pathlib.Path(__file__).resolve().parents[2]
 MAIN = 'RealisticPlanetMH'
 REF = 'MHVanillaReference'
 IDS = {MAIN: 'mh.realisticplanetmh', REF: 'mh.realisticplanetmh.reference'}
-NAMES = {MAIN: 'RealisticPlanetMH-0.2.3-experimental-RW1.7.zip', REF: 'MHVanillaReference-0.2.3-RW1.7.zip'}
+NAMES = {MAIN: 'RealisticPlanetMH-0.2.4-experimental-RW1.7.zip', REF: 'MHVanillaReference-0.2.3-RW1.7.zip'}
 FOLDERS = b'<loadFolders><v1.7><li>/</li><li>1.7</li></v1.7></loadFolders>\n'
 KEYED = 'Languages/English/Keyed/RP2WorldCreation.xml'
 
@@ -25,11 +25,11 @@ def about(kind):
     root = ET.Element('ModMetaData')
     def add(parent, key, value):
         ET.SubElement(parent, key).text = value
-    add(root, 'name', 'Realistic Planet MH 0.2.3 (Vanilla+ experimental)' if kind == MAIN else 'MH Vanilla Reference 0.2.3 (test only)')
+    add(root, 'name', 'Realistic Planet MH 0.2.4 (Vanilla+ experimental)' if kind == MAIN else 'MH Vanilla Reference 0.2.3 (test only)')
     add(root, 'author', 'Realistic Planet MH contributors; RP2 UI by Kothliim' if kind == MAIN else 'Realistic Planet MH contributors')
     add(root, 'packageId', IDS[kind])
     add(ET.SubElement(root, 'supportedVersions'), 'li', '1.7')
-    add(root, 'description', 'Experimental Vanilla+ build: native world generation, grid 5-11 and coverage 5-100%, native and legacy RP2 profiles, original five sea-level settings. All sizes require in-game acceptance; start with grid 7. Other RP2-only settings inactive. Sea-level calibration and ARM64 in-game acceptance pending. New disposable worlds only. Replace the old mod folder completely; never combine with RP2 or the reference instrument. RP2-derived UI: Kothliim, CC BY-NC-SA 4.0.' if kind == MAIN else 'Read-only GenerateWorld observation instrument. No grid, terrain, biome or climate changes. Schema-1 observation compatible with the 0.2.2 reference. Enable instead of MH and RP2 for a controlled native reference run. Test only.')
+    add(root, 'description', 'Experimental Vanilla+ build (protected faction minima normalized during profile load): native world generation, grid 5-11 and coverage 5-100%, native and legacy RP2 profiles, original five sea-level settings. All sizes require in-game acceptance; start with grid 7. Other RP2-only settings inactive. Sea-level calibration and ARM64 in-game acceptance pending. New disposable worlds only. Replace the old mod folder completely; never combine with RP2 or the reference instrument. RP2-derived UI: Kothliim, CC BY-NC-SA 4.0.' if kind == MAIN else 'Read-only GenerateWorld observation instrument. No grid, terrain, biome or climate changes. Schema-1 observation compatible with the 0.2.2 reference. Enable instead of MH and RP2 for a controlled native reference run. Test only.')
     dependency = ET.SubElement(ET.SubElement(root, 'modDependencies'), 'li')
     add(dependency, 'packageId', 'brrainz.harmony')
     add(dependency, 'displayName', 'Harmony')
@@ -50,7 +50,7 @@ def payload(kind, dll, prepared):
     require(binary.startswith(b'MZ') and len(binary) > 1024, 'Not a managed PE candidate; separate IL audit required')
     mit = pinned('LICENSE', '3040ccdf1cf5ce4be8517e112c22953ac9664315')
     license_rp = pinned('upstream/RP2/LICENSE.md', '8d585c1b28bfad21daca660fa7934877e1051f50')
-    license_notice = b'AP06, MH 0.2.3 experimental. RP2-derived UI/translation adapted from Kothliim, original 4c070862e59fb4fef1393c183a2d808ea08f1def, https://github.com/Koth-87/RP2-Public ; distributed CC BY-NC-SA 4.0. MH contributors MIT notice retained.\n\n'
+    license_notice = b'AP06 base, MH 0.2.4 faction profile fix (reference instrument unchanged). RP2-derived UI/translation adapted from Kothliim, original 4c070862e59fb4fef1393c183a2d808ea08f1def, https://github.com/Koth-87/RP2-Public ; distributed CC BY-NC-SA 4.0. MH contributors MIT notice retained.\n\n'
     data = {'About/About.xml': about(kind), 'loadFolders.xml': FOLDERS, 'LICENSE.md': license_notice + license_rp + b'\n\n' + mit, '1.7/Assemblies/' + kind + '.dll': binary}
     if kind == MAIN:
         translation = pinned('RealisticPlanetMH/' + KEYED, '0001015015bb39ec1df030b6b192dd550f447c80')
