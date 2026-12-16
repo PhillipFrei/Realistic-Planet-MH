@@ -11,6 +11,7 @@ python3 "$here/ap04.py" --regression "$work/RegressionTests.cs"
 mkdir -p "$work/reference" "$work/tests"
 for file in Reference.csproj ReferenceMod.cs WorldDiagnostics.cs WorldMetrics.cs; do cp "$here/../ap05/$file" "$work/reference/"; done
 for file in Tests.csproj Tests.cs ProfileTests.csproj ProfileTests.cs RegressionV3.csproj ProfileAudit.csproj ProfileAudit.cs SeaTests.csproj SeaTests.cs SeaAudit.csproj SeaAudit.cs; do cp "$here/$file" "$work/tests/"; done
+python3 "$here/apply_faction_fix.py" "$work/main" "$work/tests/ProfileTests.cs"
 restore() { if [[ -n ${NUGET_CONFIG:-} ]]; then dotnet restore "$1" --configfile "$NUGET_CONFIG" "${@:2}"; else dotnet restore "$@"; fi; }
 for project in "$work/main/VanillaPlus.csproj" "$work/reference/Reference.csproj"; do
     restore "$project" -p:GameRefs="$refs"
