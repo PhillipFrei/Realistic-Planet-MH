@@ -1,3 +1,15 @@
+# Aktueller Stand 0.2.8 – AP06 abgeschlossen
+
+Ab 0.2.8 beschränkt sich MH auf Welterstellung und Profile. Das pausierte Flackern ist zurückgestellt. Sämtliche SOS2- und Zoomversuche einschließlich Einstellungsfenster sind aus der DLL entfernt. Historische Skripte bleiben reproduzierbar. Das neue Skript prepare_028.py baut unmittelbar auf der geprüften 0.2.4-Basis auf. Privater Build mit bash vanilla-plus/compatibility/build-028-private.sh und privatem Referenzordner. Die alte pausedOrbitFence-Einstellung wird ignoriert. Keine Migration und keine Änderung an Spielständen nötig.
+
+Beibehalten sind Geometrie, Meeresspiegel, Gebirgshöhe und -häufigkeit, RP2-Menü und Presets. 94 statische Prüfungen, portable Tests und ZIP-Prüfung lokal bestanden. Ingame offen. ZIP SHA-256 0807e53a408e123c61733b9e5abe974b724b94e4404a6989aa77641179729589.
+
+Als Nächstes AP07 Flussdichte, AP08 Straßen, AP09 Achsenneigung, AP10 Höhlensysteme, AP11 Menü und Presets, AP12 Gesamtprüfung. Frühere AP01-Pläne sind überholt.
+
+---
+
+## Historischer Arbeitsplan
+
 # Aktueller Arbeitsplan – Realistic Planet MH 0.2.4 (Vanilla+)
 Stand: 17.12.2026. Dieser Plan hat Vorrang vor früheren AP-Nummerierungen und der korrigierten Übergabe, soweit er Prioritäten oder Umfang neu festlegt. Die technischen Befunde und Referenzen behalten ihre Gültigkeit. Ausgangsbasis: vanilla-plus/0.2.4 (530b9811e7ce5af7e63a9d47c299bd70c1d0bc70); Arbeitsbranch: vanilla-plus/ap08-09-compatibility.
 
