@@ -1,0 +1,4 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup><OutputType>Exe</OutputType><TargetFramework>net10.0</TargetFramework><NuGetAudit>false</NuGetAudit><ImplicitUsings>enable</ImplicitUsings><EnableDefaultCompileItems>false</EnableDefaultCompileItems></PropertyGroup>
+  <ItemGroup><Reference Include="Mono.Cecil"><HintPath>/tmp/rpmh-ap0809.2nWcOr/ap01-audit-tools/Mono.Cecil.dll</HintPath><Private>true</Private></Reference><Compile Include="AP025Audit.cs"/></ItemGroup>
+</Project>

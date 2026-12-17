@@ -34,3 +34,6 @@ Stand: 17.12.2026. Dieser Plan hat Vorrang vor früheren AP-Nummerierungen und d
 - Fremdmodfehler und fehlende Definitionen: nicht bearbeiten, sofern MH nicht verantwortlich ist.
 
 Die früheren AP08/AP09-Analyseergebnisse bleiben als Evidenz erhalten, nicht als zusätzliche Arbeitsaufträge. Die lokalen Spiel- und Modordner bleiben reine Lesequellen.
+
+## Sammelstand 0.2.5 – 17.12.2026
+Auf Nutzerwunsch werden alle Ingame-Tests erst am Ende (AP04) gemeinsam durchgeführt. AP01: freiwilliger, standardmäßig deaktivierter, exakt versionsgebundener Versuchsansatz im MH-Code; kein Beleg eines MH-bedingten Fehlers, keine Änderung von SOS2-/Waylith-Dateien. AP02: direkter RP2-Load ohne Erfolgsmeldungen und kollisionssichere Default-Kopien. AP03: RP2-Menü weiter an Original angepasst, native Generierung unverändert; echte optische/Bedienungs-Abnahme offen. AP04: privater Build und technische Prüfungen bestanden; Ingame-Abnahme aller Pakete offen. Details und Testreihenfolge: [AP01_AP04_025.md](AP01_AP04_025.md).
