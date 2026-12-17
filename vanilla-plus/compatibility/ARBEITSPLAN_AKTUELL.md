@@ -1,0 +1,36 @@
+# Aktueller Arbeitsplan – Realistic Planet MH 0.2.4 (Vanilla+)
+Stand: 17.12.2026. Dieser Plan hat Vorrang vor früheren AP-Nummerierungen und der korrigierten Übergabe, soweit er Prioritäten oder Umfang neu festlegt. Die technischen Befunde und Referenzen behalten ihre Gültigkeit. Ausgangsbasis: vanilla-plus/0.2.4 (530b9811e7ce5af7e63a9d47c299bd70c1d0bc70); Arbeitsbranch: vanilla-plus/ap08-09-compatibility.
+
+## AP01 – Flackern des Planeten (hoch)
+- Reproduzierbar untersuchen: Weltraumhintergrund beim Zoomen im pausierten Spiel; Vergleich mit laufendem Spiel und Weltkarte, ohne MH sowie MH mit Sea-Level Vanilla/Low.
+- Bisherige IL-Analyse und Diagnose siehe AP08_AP09_STATUS.md (historische Nummern). SOS2-Hintergrunddarstellung, Tick-/Render-Zusammenspiel und Waylith prüfen; genaue Ursache belegen.
+- Nur einen nachweislich MH-bedingten Fehler gezielt in MH beheben. SOS2, Waylith und andere Fremdmods nicht ändern; keine globale Unterdrückung von Patches oder Fehlern.
+- Abnahme: reproduzierbarer Vergleich vor/nach Änderung, kein Flackern im betroffenen Fall, keine Regression der nativen Weltgenerierung.
+
+## AP02 – Alte Presets und Warnhinweise (hoch)
+- Vorhandene RP2-Profile weiterhin laden, native Weltgenerierung bleiben lassen.
+- Den konkreten Warnhinweis beim erfolgreichen Laden identifizieren. Die 0.2.4-Pflichtfraktions-Ergänzung ist ein möglicher, noch nicht bestätigter Auslöser.
+- Unnötige Meldungen bei Erfolg entfernen; echte Ladefehler, unauflösbare Defs und unmögliche/überschrittene Fraktionsgrenzen weiterhin verständlich melden.
+- Originalprofile unverändert lassen; Profilreihenfolge und Duplikate erhalten; Reset, Laden, erneutes Laden und alte/neue Formate prüfen.
+
+## AP03 – Ursprüngliches RP2-Welterstellungsmenü (hoch)
+- RP2-Menü anhand der vorhandenen Originalreferenz einschließlich Anordnung und Bedienung wiederherstellen.
+- Native RimWorld-Weltgenerierung, aktuelle Geometrie, Meeresspiegel und Preset-Funktionen beibehalten; kein vollständiges RP2-Klimasystem oder RP2-Generator reaktivieren.
+- Nicht implementierte Regler dürfen keine funktionierende Wirkung vortäuschen. Lizenz- und Attributionshinweise der RP2-Referenz beibehalten.
+- Abnahme: Menüvergleich, Bedienung und Erzeugung einer reproduzierbaren nativen Testwelt.
+
+## AP04 – Funktions- und Kompatibilitätsprüfung
+- AP01–AP03 regressionsprüfen; insbesondere alte Presets, Menü, native Weltgenerierung, SOS2 und Waylith.
+- Neutralen Meeresspiegel und höhere Stufen anhand identischer Seeds und kontrollierter Einstellungen testen; keine ungemessenen Quoten versprechen.
+- Gegen aktuelle echte RimWorld-1.7-/Waylith-Referenzen privat bauen, GitHub-Tests, Paketprüfung, ARM64-Ingame-Abnahme. Modordner RealisticPlanetMH und Package-ID mh.realisticplanetmh beibehalten.
+- Vollständige installationsfertige ZIP erst nach verifiziertem Build; ungeprüfte Laufzeitfälle ausdrücklich nennen.
+
+## Zurückgestellt / eingeschränkt
+- Weltkartensymbole und untere Leiste: nur weiterverfolgen, wenn Fehler erneut auftritt.
+- Alte RP2-Spielstände: nur konkrete MH-bedingte Fehler; keine pauschale Migration oder Def-Reparatur.
+- Gebirgshöhe/-häufigkeit, Fluss-/Straßendichte: später nur bei erneutem Wunsch.
+- Langfristige Versionsstabilität: bei Bedarf, kein eigener großer Umbau.
+- Vollständiges RP2-Klimasystem: zurückgestellt.
+- Fremdmodfehler und fehlende Definitionen: nicht bearbeiten, sofern MH nicht verantwortlich ist.
+
+Die früheren AP08/AP09-Analyseergebnisse bleiben als Evidenz erhalten, nicht als zusätzliche Arbeitsaufträge. Die lokalen Spiel- und Modordner bleiben reine Lesequellen.
