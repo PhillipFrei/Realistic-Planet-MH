@@ -1,4 +1,8 @@
-# Aktueller Stand 0.2.8 – AP06 abgeschlossen
+# 0.2.9 – AP07 und AP08 umgesetzt
+
+[Details und Prüfstand](AP07_AP08_029.md). AP09 Achsenneigung folgt. Ingame-Abnahme gesammelt am Ende.
+
+## Vorheriger Stand 0.2.8 – AP06 abgeschlossen
 
 Ab 0.2.8 beschränkt sich MH auf Welterstellung und Profile. Das pausierte Flackern ist zurückgestellt. Sämtliche SOS2- und Zoomversuche einschließlich Einstellungsfenster sind aus der DLL entfernt. Historische Skripte bleiben reproduzierbar. Das neue Skript prepare_028.py baut unmittelbar auf der geprüften 0.2.4-Basis auf. Privater Build mit bash vanilla-plus/compatibility/build-028-private.sh und privatem Referenzordner. Die alte pausedOrbitFence-Einstellung wird ignoriert. Keine Migration und keine Änderung an Spielständen nötig.
 
