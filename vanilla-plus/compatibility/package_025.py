@@ -7,7 +7,7 @@ ROOT = pathlib.Path(__file__).resolve().parents[2]
 MAIN = 'RealisticPlanetMH'
 REF = 'MHVanillaReference'
 IDS = {MAIN: 'mh.realisticplanetmh', REF: 'mh.realisticplanetmh.reference'}
-NAMES = {MAIN: 'RealisticPlanetMH-0.2.5-experimental-RW1.7.zip', REF: 'MHVanillaReference-0.2.3-RW1.7.zip'}
+NAMES = {MAIN: 'RealisticPlanetMH-0.2.5-r1-experimental-RW1.7.zip', REF: 'MHVanillaReference-0.2.3-RW1.7.zip'}
 FOLDERS = b'<loadFolders><v1.7><li>/</li><li>1.7</li></v1.7></loadFolders>\n'
 KEYED = 'Languages/English/Keyed/RP2WorldCreation.xml'
 
@@ -25,7 +25,7 @@ def about(kind):
     root = ET.Element('ModMetaData')
     def add(parent, key, value):
         ET.SubElement(parent, key).text = value
-    add(root, 'name', 'Realistic Planet MH 0.2.5 (Vanilla+ experimental)' if kind == MAIN else 'MH Vanilla Reference 0.2.3 (test only)')
+    add(root, 'name', 'Realistic Planet MH 0.2.5-r1 (Vanilla+ experimental)' if kind == MAIN else 'MH Vanilla Reference 0.2.3 (test only)')
     add(root, 'author', 'Realistic Planet MH contributors; RP2 UI by Kothliim' if kind == MAIN else 'Realistic Planet MH contributors')
     add(root, 'packageId', IDS[kind])
     add(ET.SubElement(root, 'supportedVersions'), 'li', '1.7')

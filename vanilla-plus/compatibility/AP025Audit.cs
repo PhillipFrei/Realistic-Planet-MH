@@ -21,4 +21,6 @@ Check(Calls(M("WorldPresetUI","LoadLegacy"),"Messages","Message")==0&&Calls(M("W
 Check(Calls(M("WorldPresetUI","Guard"),"Messages","Message")==1&&Calls(M("FactionPresetUI","Guard"),"Messages","Message")==1,"actual errors still visible");
 Check(Calls(M("WorldCreationPage","DoPlanetCoverage"),"Widgets","ButtonText")==1&&Calls(M("WorldCreationPage","DoPlanetCoverage"),"Widgets","HorizontalSlider")==0,"original coverage dropdown");
 Check(Calls(M("WorldCreationPage","ResetAll"),"WorldCreationPage","ApplyDefaults")==1,"original default reset");
+Check(!M("WorldCreationPage","ResetExtras").Body.Instructions.Any(i=>i.Operand is FieldReference f && f.Name=="Coverage"),"native Reset coverage preserved");
+Check(M("WorldCreationPage","ResetAll").Body.Instructions.Any(i=>i.Operand is FieldReference f && f.Name=="Coverage"),"RP2 Reset All keeps full coverage before defaults");
 Console.WriteLine($"PASS AP025: {checks} new IL contracts (not runtime)");

@@ -142,12 +142,14 @@ def extend(dest):
          'Rect adjustedRightColumn = new Rect(rightColumn.x, rightColumn.y + 54f, rightColumn.width - 24f, Math.Max(0f, rightColumn.height - 54f));'),
         ('float buttonY = rightColumn.y - 40f;', 'float buttonY = rightColumn.y + 20f;'),
         ('height += 40f; // World Type','height += 40f; // Sea level'),
+        ('Coverage(this) = 1f;\n        if (initialized)', '// Keep the native coverage when ignoring presets.\n        if (initialized)'),
         ('if (initialized) FactionPresetUI.State(Factions(this)); // Explicit reset stays neutral.','if (initialized) { var state = FactionPresetUI.State(Factions(this)); state.LoadedName = null; state.LoadedDefNames = null; }'),
         ('height += 40f; // Seed\n        height += 40f; // Scale','height += 40f; // Seed\n        height += 40f; // Randomize\n        height += 40f; // Scale'),
         ('height += 75f;','height += 35f;'),
         ('    private void ResetAll() => Reset(); // Native Reset and the MH postfix restore defaults.','''    private void ResetAll()
     {
         Reset();
+        Coverage(this) = 1f;
         ApplyDefaults();
     }'''),
         ('new FloatMenuOption("RP2 climate / hydrology: inactive in Vanilla+", null),','new FloatMenuOption("MH.RP2.Climate".Translate() + " (inactive)", null),'),
@@ -155,7 +157,7 @@ def extend(dest):
         ('new FloatMenuOption("Reset Vanilla defaults (ignore presets)", () => { ResetAll(); SoundDefOf.Tick_Tiny.PlayOneShotOnCamera(null); })','new FloatMenuOption("MH.RP2.ResetAll".Translate(), () => { ResetAll(); SoundDefOf.Tick_Tiny.PlayOneShotOnCamera(null); }), new FloatMenuOption("Reset Vanilla defaults (ignore presets)", () => { Reset(); SoundDefOf.Tick_Tiny.PlayOneShotOnCamera(null); })'),
         ('true, "Inactive (Vanilla)", null, null, step)','true, label + " (inactive)", null, null, step)')
     ])
-    edit(dest,'GeometryHooks.cs',[('Realistic Planet MH 0.2.4 AP05','Realistic Planet MH 0.2.5 AP01-04')])
+    edit(dest,'GeometryHooks.cs',[('Realistic Planet MH 0.2.4 AP05','Realistic Planet MH 0.2.5-r1 AP01-04')])
     declared=[n.attrib['Include'] for n in ET.parse(dest/'VanillaPlus.csproj').getroot().iter('Compile')]
     if len(declared)!=19 or set(declared)!={p.name for p in dest.glob('*.cs')}: raise ValueError('0.2.5 explicit compile allowlist mismatch')
 if __name__=='__main__': extend(pathlib.Path(sys.argv[1]).resolve())
