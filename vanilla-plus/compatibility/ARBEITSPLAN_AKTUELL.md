@@ -1,3 +1,9 @@
+# 0.2.10 – AP09 Achsenneigung bei der Welterstellung
+
+Die fünf RP2-Stufen 0°, 11,25°, 22,5°, 33,75° und 45° steuern den breitengradabhängigen Jahresmittelwert über die bestehende RP2-Formel AxialAnnualInsolation. Normale Neigung überspringt den Temperaturzusatz. Der vorhandene Terrain-Hook umschließt noiseTemperatureOffset nur während der Erzeugung der Oberfläche und stellt das Original im Finalizer wieder her. Keine zusätzlichen Laufzeit-Hooks für Sonne, Tageslänge oder saisonale Schwankungen. Diese Einschränkung entspricht dem Ziel, nach der Welterstellung möglichst wenig einzugreifen. Bestehende Welten werden nicht neu berechnet. Optionales axialTilt in Schema 3 und RP2, fehlende Werte laden neutral.
+
+Privater Build über build-0210-private.sh mit Referenzordner. 1027 neue Tests und 94 statische Prüfungen bestanden. Ingame-Vergleich mit gleicher Saat und Extremwerten bei AP12 offen. Nächster Schritt AP10 Höhlensysteme und Geological Landforms.
+
 # 0.2.9 – AP07 und AP08 umgesetzt
 
 [Details und Prüfstand](AP07_AP08_029.md). AP09 Achsenneigung folgt. Ingame-Abnahme gesammelt am Ende.
