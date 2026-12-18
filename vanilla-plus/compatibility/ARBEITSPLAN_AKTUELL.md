@@ -1,3 +1,7 @@
+# 0.2.11 – AP10 Höhlensysteme
+
+[Implementierung und offene Ingame-Prüfung](AP10_0211.md). Als Nächstes AP11 Menü und Presets, danach AP12 Gesamtprüfung.
+
 # 0.2.10 – AP09 Achsenneigung bei der Welterstellung
 
 Die fünf RP2-Stufen 0°, 11,25°, 22,5°, 33,75° und 45° steuern den breitengradabhängigen Jahresmittelwert über die bestehende RP2-Formel AxialAnnualInsolation. Normale Neigung überspringt den Temperaturzusatz. Der vorhandene Terrain-Hook umschließt noiseTemperatureOffset nur während der Erzeugung der Oberfläche und stellt das Original im Finalizer wieder her. Keine zusätzlichen Laufzeit-Hooks für Sonne, Tageslänge oder saisonale Schwankungen. Diese Einschränkung entspricht dem Ziel, nach der Welterstellung möglichst wenig einzugreifen. Bestehende Welten werden nicht neu berechnet. Optionales axialTilt in Schema 3 und RP2, fehlende Werte laden neutral.
