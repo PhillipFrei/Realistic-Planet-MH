@@ -41,7 +41,9 @@ jobs:
           python3 "$compat/prepare_0212.py" "$work/main"
           cp "$compat/DensityProbe.cs" "$work/tests/"
           python3 "$compat/tests_0212.py" "$work/tests"
-          for test in Tests ProfileTests RegressionV3 SeaTests AP025Tests MountainTests DensityTests TiltTests CaveTests; do
+          cp "$compat/AP12.cs" "$work/tests/"
+          sed 's/DensityTests.cs/AP12.cs/g' "$compat/DensityTests.csproj" > "$work/tests/AP12.csproj"
+          for test in AP12 Tests ProfileTests RegressionV3 SeaTests AP025Tests MountainTests DensityTests TiltTests CaveTests; do
             dotnet run --project "$work/tests/$test.csproj" -c Release -p:PortSource="$work/main" -p:RegressionSource="$work/RegressionTests.cs"
           done
           (cd "$sea" && PYTHONDONTWRITEBYTECODE=1 python3 -m unittest -v test_sea_compare)
