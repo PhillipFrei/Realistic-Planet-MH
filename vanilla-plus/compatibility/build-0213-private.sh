@@ -5,6 +5,10 @@ here=$(cd "$(dirname "$0")" && pwd)
 sea="$here/../sea-level"
 refs=$(cd "${1:?private read-only game reference directory required}" && pwd)
 for name in Assembly-CSharp UnityStubs Waylith 0Harmony; do test -f "$refs/$name.dll"; done
+# On macOS /var and /tmp are symlinks. Use a canonical scratch path so
+# the existing profile anti-redirection checks run without false positives.
+TMPDIR=$(cd "${TMPDIR:-/tmp}" && pwd -P)
+export TMPDIR
 work=$(mktemp -d)
 echo "Private AP11d work directory: $work"
 python3 "$sea/ap05.py" "$work/main"
