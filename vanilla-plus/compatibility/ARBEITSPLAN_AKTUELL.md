@@ -1,3 +1,7 @@
+# 0.2.12 – AP11
+
+[Funktionsvergleich und Prüfstand](AP11_0212.md). AP12 im Spiel offen.
+
 # 0.2.11 – AP10 Höhlensysteme
 
 [Implementierung und offene Ingame-Prüfung](AP10_0211.md). Als Nächstes AP11 Menü und Presets, danach AP12 Gesamtprüfung.
