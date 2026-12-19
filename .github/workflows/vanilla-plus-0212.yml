@@ -1,4 +1,4 @@
-name: Vanilla+ 0.2.12 AP11 portable checks
+name: Vanilla+ 0.2.13 AP11d portable checks
 on:
   push:
     branches: ['vanilla-plus/ap08-09-compatibility']
@@ -38,7 +38,7 @@ jobs:
           cp "$compat"/TiltTests.{cs,csproj} "$work/tests/"
           cp "$compat"/CaveTests.{cs,csproj} "$work/tests/"
           python3 "$sea/apply_faction_fix.py" "$work/main" "$work/tests/ProfileTests.cs"
-          python3 "$compat/prepare_0212.py" "$work/main"
+          python3 "$compat/prepare_0213.py" "$work/main"
           cp "$compat/DensityProbe.cs" "$work/tests/"
           python3 "$compat/tests_0212.py" "$work/tests"
           cp "$compat/AP12.cs" "$work/tests/"
@@ -46,4 +46,5 @@ jobs:
           for test in AP12 Tests ProfileTests RegressionV3 SeaTests AP025Tests MountainTests DensityTests TiltTests CaveTests; do
             dotnet run --project "$work/tests/$test.csproj" -c Release -p:PortSource="$work/main" -p:RegressionSource="$work/RegressionTests.cs"
           done
+          python3 "$compat/test_ap11d.py" "$work/main"
           (cd "$sea" && PYTHONDONTWRITEBYTECODE=1 python3 -m unittest -v test_sea_compare)
