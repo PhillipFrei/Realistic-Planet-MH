@@ -2,28 +2,30 @@
 No Unity/game launch. UI-state wiring is checked statically; real UI rendering remains AP12.
 """
 import pathlib, re, subprocess, sys, tempfile
-source=(pathlib.Path(sys.argv[1])/'WorldCreationPage.cs').read_text()
-def method(name):
-    m=re.search(r'    private (?:static )?(?:void|float) '+name+r'\(\)\s*\{',source)
-    assert m, name
-    start=m.start()
-    depth=1
-    end=m.end()
-    while depth:
-        depth+=(source[end]=='{')-(source[end]=='}')
-        end+=1
-    return source[start:end]
 
-# Stored-control guards share the same rendering and height condition.
-assert source.count('if (ModsConfig.IsActive("m00nl1ght.geologicallandforms") || caves != 1f)')==2
-for expected in ['LockedSlider(rect,(float)tilt,0f,4f,label,1f)',
-                 'LockedSlider(rect,caves,0f,2f,caves.ToStringPercent(),.05f,',
-                 'LockedSlider(rect,value,0f,2f,currentLabel,0.05f); return value;',
-                 'label + " (inactive)"',
-                 'if (CaveIntegration.Available) caves = RandomizeCaveSystems();']:
-    assert source.count(expected)==1, expected
+if __name__ == "__main__":
+    source=(pathlib.Path(sys.argv[1])/'WorldCreationPage.cs').read_text()
+    def method(name):
+        m=re.search(r'    private (?:static )?(?:void|float) '+name+r'\(\)\s*\{',source)
+        assert m, name
+        start=m.start()
+        depth=1
+        end=m.end()
+        while depth:
+            depth+=(source[end]=='{')-(source[end]=='}')
+            end+=1
+        return source[start:end]
 
-prefix=r'''
+    # Stored-control guards share the same rendering and height condition.
+    assert source.count('if (ModsConfig.IsActive("m00nl1ght.geologicallandforms") || caves != 1f)')==2
+    for expected in ['LockedSlider(rect,(float)tilt,0f,4f,label,1f)',
+                     'LockedSlider(rect,caves,0f,2f,caves.ToStringPercent(),.05f,',
+                     'LockedSlider(rect,value,0f,2f,currentLabel,0.05f); return value;',
+                     'label + " (inactive)"',
+                     'if (CaveIntegration.Available) caves = RandomizeCaveSystems();']:
+        assert source.count(expected)==1, expected
+
+    prefix=r'''
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -76,7 +78,7 @@ class Page {
     static ref OverallTemperature Temperature(Page p)=>ref p.temp;
     static ref OverallPopulation Population(Page p)=>ref p.pop;
 '''
-suffix=r'''
+    suffix=r'''
     static void Check(bool value) { if(!value) throw new Exception("Randomize regression"); }
     static void Main() {
         var sea=new[]{SeaLevel.Normal,SeaLevel.Low,SeaLevel.Low,SeaLevel.EarthLike,SeaLevel.Normal,SeaLevel.Normal,SeaLevel.EarthLike,SeaLevel.High,SeaLevel.EarthLike,SeaLevel.High,SeaLevel.Normal};
@@ -106,10 +108,10 @@ suffix=r'''
     }
 }
 '''
-suffix=suffix.replace('        var temp=new[]{2,3,1,2,2-0,0,3,2,3,3,2-0};\n','')
-with tempfile.TemporaryDirectory() as d:
-    p=pathlib.Path(d)
-    (p/'Probe.csproj').write_text('<Project Sdk="Microsoft.NET.Sdk"><PropertyGroup><TargetFramework>net10.0</TargetFramework><OutputType>Exe</OutputType><NuGetAudit>false</NuGetAudit></PropertyGroup></Project>')
-    (p/'Program.cs').write_text(prefix+'\n'.join(method(x) for x in ('RandomizeSupported','RandomizeCaveSystems','RandomizePollution'))+suffix)
-    (p/'NuGet.Config').write_text('<configuration><packageSources><clear /></packageSources></configuration>')
-    subprocess.run(['dotnet','run','--project',str(p/'Probe.csproj'),'-c','Release','--configfile',str(p/'NuGet.Config')],cwd=p,check=True)
+    suffix=suffix.replace('        var temp=new[]{2,3,1,2,2-0,0,3,2,3,3,2-0};\n','')
+    with tempfile.TemporaryDirectory() as d:
+        p=pathlib.Path(d)
+        (p/'Probe.csproj').write_text('<Project Sdk="Microsoft.NET.Sdk"><PropertyGroup><TargetFramework>net10.0</TargetFramework><OutputType>Exe</OutputType><NuGetAudit>false</NuGetAudit></PropertyGroup></Project>')
+        (p/'Program.cs').write_text(prefix+'\n'.join(method(x) for x in ('RandomizeSupported','RandomizeCaveSystems','RandomizePollution'))+suffix)
+        (p/'NuGet.Config').write_text('<configuration><packageSources><clear /></packageSources></configuration>')
+        subprocess.run(['dotnet','run','--project',str(p/'Probe.csproj'),'-c','Release','--configfile',str(p/'NuGet.Config')],cwd=p,check=True)
