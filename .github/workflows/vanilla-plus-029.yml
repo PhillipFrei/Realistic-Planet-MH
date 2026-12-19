@@ -1,0 +1,43 @@
+name: Vanilla+ 0.2.9 AP07-08 portable checks
+on:
+  push:
+    branches: ['vanilla-plus/ap08-09-compatibility']
+    paths:
+      - 'vanilla-plus/compatibility/**'
+      - '.github/workflows/vanilla-plus-029.yml'
+  pull_request:
+    branches: ['vanilla-plus/0.2.4']
+    paths:
+      - 'vanilla-plus/compatibility/**'
+      - '.github/workflows/vanilla-plus-029.yml'
+permissions:
+  contents: read
+jobs:
+  portable:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - name: Pinned preparation and portable regression tests
+        shell: bash
+        run: |
+          set -euo pipefail
+          sea="$PWD/vanilla-plus/sea-level"
+          compat="$PWD/vanilla-plus/compatibility"
+          work="$RUNNER_TEMP/rpmh025"
+          mkdir -p "$work/tests"
+          python3 "$sea/ap05.py" "$work/main"
+          python3 "$sea/ap04.py" --regression "$work/RegressionTests.cs"
+          cp "$sea"/{Tests,ProfileTests,RegressionV3,SeaTests}.csproj "$work/tests/"
+          cp "$sea"/{Tests,ProfileTests,SeaTests}.cs "$work/tests/"
+          cp "$compat"/AP025Tests.{cs,csproj} "$work/tests/"
+          cp "$compat"/MountainTests.{cs,csproj} "$work/tests/"
+          cp "$compat"/DensityTests.{cs,csproj} "$work/tests/"
+          python3 "$sea/apply_faction_fix.py" "$work/main" "$work/tests/ProfileTests.cs"
+          python3 "$compat/prepare_029.py" "$work/main"
+          for test in Tests ProfileTests RegressionV3 SeaTests AP025Tests MountainTests DensityTests; do
+            dotnet run --project "$work/tests/$test.csproj" -c Release -p:PortSource="$work/main" -p:RegressionSource="$work/RegressionTests.cs"
+          done
+          (cd "$sea" && PYTHONDONTWRITEBYTECODE=1 python3 -m unittest -v test_sea_compare)

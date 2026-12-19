@@ -1,0 +1,18 @@
+name: Vanilla+ compatibility diagnostics
+on:
+  push:
+    branches: ['vanilla-plus/ap08-09-compatibility']
+  pull_request:
+    branches: ['vanilla-plus/0.2.4']
+    paths:
+      - 'vanilla-plus/compatibility/**'
+      - '.github/workflows/vanilla-plus-compatibility.yml'
+permissions:
+  contents: read
+jobs:
+  diagnostic-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 -m unittest -v
+        working-directory: vanilla-plus/compatibility
